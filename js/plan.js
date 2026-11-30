@@ -6,9 +6,15 @@ const HOLIDAYS = ['2026-12-25', '2027-01-01', '2027-02-08', '2027-02-09', '2027-
 const TIERS = { A: 'Qualificada', B: 'Estruturada', C: 'MEI estabelecido', D: 'MEI recente' };
 const TIER_DESC = { A: 'Não MEI · 2+ anos · estética', B: 'Não MEI · nova ou outra área', C: 'MEI · 2+ anos', D: 'MEI · menos de 2 anos' };
 function planCfg() {
-  const d = { start: '2026-11-27', adsLead: 4, budgetDay: 40, perDay: { Tiago: 100, Micaela: 100 }, callsPer: 30, tiers: ['A', 'B'], order: ['MT', 'GO', 'MS', 'MG', 'PR', 'SC'], waveDays: 5, minAdRegion: 80, diagSlots: 3, diagMin: 30, blocked: [] };
+  const d = { start: '2026-11-27', adsLead: 4, budgetDay: 40, perDay: { Tiago: 100, Micaela: 100 }, callsPer: 30, tiers: ['A', 'B'], order: ['MT', 'GO', 'MS', 'MG', 'PR', 'SC'], waveDays: 5, minAdRegion: 80, diagSlots: 3, diagMin: 30, blocked: [], focus: 'MT|Barra do Garças' };
   const s = S.settings.plan || {}; return { ...d, ...s, perDay: { ...d.perDay, ...(s.perDay || {}) } };
 }
+// cidade prioritária ("UF|Cidade"): vira uma onda só dela, antes de todas as outras. Vazio = sem prioridade
+function focusOf(cfg) { const [uf, city] = String((cfg && cfg.focus) || '').split('|'); return uf && city ? { uf, city } : null; }
+// na cidade prioritária todos os ramos valem igual: não MEI antes, depois as mais estruturadas
+const anySector = (a, b) => (a[9] ? 1 : 0) - (b[9] ? 1 : 0) || rowScore(b) - rowScore(a);
+const inFocus = (f, uf, city) => !!f && f.uf === uf && noAcc(f.city) === noAcc(city);
+function parseFocus(txt) { const s = String(txt || '').trim(); if (!s) return ''; const m = s.match(/^(.+?)\s*[\/,|-]\s*([A-Za-z]{2})$/); return m && UF_NAME[m[2].toUpperCase()] ? m[2].toUpperCase() + '|' + m[1].trim() : null; }
 const dailyCap = (cfg) => Object.values(cfg.perDay).reduce((a, b) => a + (+b || 0), 0);
 function tierOf(r) { const age = r[8] ? new Date().getFullYear() - r[8] : 0; if (!r[9] && age >= 2 && r[10] === '9602502') return 'A'; if (!r[9]) return 'B'; return age >= 2 ? 'C' : 'D'; }
 function isWorkday(d, cfg = planCfg()) { const w = parseD(d).getDay(); return w !== 0 && w !== 6 && !HOLIDAYS.includes(d) && !(cfg.blocked || []).includes(d); }
@@ -52,16 +58,25 @@ async function ensureAdPlaces() {
 }
 function adCopyText(w) { return adNames(w).map((n) => `${n}, ${UF_NAME[w.uf] || w.uf}, Brasil`).join('\n'); }
 
+const sameWave = (p, w) => (p ? p.waves.find((x) => x.uf === w.uf && !!x.focus === !!w.focus && Object.keys(x.regions).join() === Object.keys(w.regions).join()) : null);
 async function genPlan(reason) {
   const cfg = planCfg(); const na = naC;
   const reg = (await Pool.get('leads/regions.json')).obj || { states: {} };
   const done = touchedSet(); const cap = dailyCap(cfg); const waveN = cap * cfg.waveDays;
-  const blocks = [];
+  const blocks = []; const fc = focusOf(cfg);
+  if (fc) {
+    const idx = await Pool.index(); if (!idx.states[fc.uf]) throw new Error(`a base não tem o estado ${fc.uf}`);
+    const st = await Pool.state(fc.uf); const all = st.obj.rows.filter((r) => inFocus(fc, fc.uf, r[5]));
+    if (!all.length) throw new Error(`não encontrei ${fc.city}/${fc.uf} na base. Confira o nome da cidade prioritária`);
+    const l = all.filter((r) => cfg.tiers.includes(tierOf(r)) && !done.has(r[0])).sort(anySector);
+    const rg = (((reg.states || {})[fc.uf] || {})[na(fc.city)] || ['Outras'])[0];
+    if (l.length) blocks.push({ uf: fc.uf, rg, focus: true, items: l.map((r) => [r[5], tierOf(r)]) });
+  }
   for (const uf of cfg.order) {
     const idx = await Pool.index(); if (!idx.states[uf]) continue;
     const st = await Pool.state(uf); const rm = (reg.states || {})[uf] || {};
     const by = {};
-    st.obj.rows.forEach((r) => { const t = tierOf(r); if (!cfg.tiers.includes(t) || done.has(r[0])) return; const rg = (rm[na(r[5])] || ['Outras'])[0];
+    st.obj.rows.forEach((r) => { const t = tierOf(r); if (!cfg.tiers.includes(t) || done.has(r[0]) || inFocus(fc, uf, r[5])) return; const rg = (rm[na(r[5])] || ['Outras'])[0];
       ((by[rg] = by[rg] || {})[r[5]] = by[rg][r[5]] || []).push(r); });
     Object.entries(by).map(([rg, cities]) => [rg, cities, Object.values(cities).reduce((a, l) => a + l.length, 0)]).sort((a, b) => b[2] - a[2])
       .forEach(([rg, cities]) => { const items = [];
@@ -69,7 +84,8 @@ async function genPlan(reason) {
         blocks.push({ uf, rg, items }); });
   }
   const waves = []; let cur = null;
-  blocks.forEach(({ uf, rg, items }) => { let i = 0;
+  blocks.forEach(({ uf, rg, items, focus }) => { let i = 0;
+    if (focus) { const c = { A: 0, B: 0, C: 0, D: 0 }; items.forEach(([, t]) => c[t]++); waves.push({ uf, n: items.length, focus: true, regions: { [rg]: items.length }, cities: { [items[0][0]]: c } }); cur = null; return; }
     while (i < items.length) {
       let room = cur ? waveN - cur.n : 0; const rest = items.length - i;
       if (!cur || cur.uf !== uf || room <= 0 || (room < rest && room < waveN * 0.3 && rest <= waveN)) { cur = { uf, n: 0, regions: {}, cities: {} }; waves.push(cur); room = waveN; }
@@ -81,7 +97,10 @@ async function genPlan(reason) {
   let day = nextWork(todayStr() > cfg.start ? todayStr() : cfg.start, cfg), left = cap;
   waves.forEach((w, i) => { let n = w.n; w.i = i + 1; w.first = day;
     while (n > 0) { const u = Math.min(left, n); n -= u; left -= u; w.last = day; if (left === 0) { day = nextWork(addDays(day, 1), cfg); left = cap; } }
-    w.ads = addDays(w.first, -cfg.adsLead); w.budget = 0; w.spent = 0;
+    w.ads = addDays(w.first, -cfg.adsLead);
+    // anúncio não começa no passado, a não ser que essa mesma onda já estivesse no ar
+    if (w.ads < todayStr()) { const ow = sameWave(S.plan, w); w.ads = ow && ow.ads < todayStr() ? ow.ads : todayStr(); }
+    w.budget = 0; w.spent = 0;
     w.cities = Object.entries(w.cities).map(([c, v]) => [w.uf, c, v.A, v.B, v.C, v.D]);
     w.adRegions = Object.entries(w.regions).filter(([r, n2]) => n2 >= cfg.minAdRegion && r !== 'Outras').map(([r]) => r);
     if (!w.adRegions.length) w.adRegions = [Object.entries(w.regions).sort((a, b) => b[1] - a[1])[0][0]];
@@ -91,8 +110,9 @@ async function genPlan(reason) {
   waves.forEach((w) => (w.budget = Math.round(w.budget)));
   const old = S.plan; const v = (old ? old.v : 0) + 1; if (old) S.planPrev = JSON.parse(JSON.stringify(old));
   if (old) { S.planHist = [{ v: old.v, at: old.createdAt, by: old.by, waves: old.waves.length, end: (old.waves[old.waves.length - 1] || {}).last, note: old.reason || '' }, ...(S.planHist || [])].slice(0, 12);
-    old.waves.forEach((w) => { const nw = waves.find((x) => x.uf === w.uf && Object.keys(x.regions).join() === Object.keys(w.regions).join()); if (nw && w.spent) nw.spent = w.spent; }); }
+    old.waves.forEach((w) => { const nw = waves.find((x) => sameWave({ waves: [w] }, x)); if (nw && w.spent) nw.spent = w.spent; }); }
   S.plan = { v, createdAt: new Date().toISOString(), by: S.me, reason: reason || 'Plano gerado', cfg, total: waves.reduce((a, w) => a + w.n, 0), done0: done.size, waves };
+  if (old && (old.cfg.focus || '') !== (cfg.focus || '')) for (const who of Object.keys(dayRec(todayStr()).alloc || {})) await allocToday(who, true);
   syncPlanTasks(); log(`Plano de campanhas v${v}: ${waves.length} ondas, ${S.plan.total} empresas (${reason || 'gerado'})`); saveNow();
   return S.plan;
 }
@@ -104,19 +124,26 @@ async function planSequence() {
   for (const w of p.waves) for (const [uf, city] of w.cities) {
     const k = uf + '|' + city; if (seen.has(k)) continue; seen.add(k);
     const st = await Pool.state(uf);
-    st.obj.rows.filter((r) => r[5] === city && p.cfg.tiers.includes(tierOf(r))).sort((a, b) => tierOf(a).localeCompare(tierOf(b)) || rowScore(b) - rowScore(a)).forEach((r) => seq.push([uf, r[0]]));
+    st.obj.rows.filter((r) => r[5] === city && p.cfg.tiers.includes(tierOf(r))).sort(inFocus(focusOf(p.cfg), uf, city) ? anySector : (a, b) => tierOf(a).localeCompare(tierOf(b)) || rowScore(b) - rowScore(a)).forEach((r) => seq.push([uf, r[0]]));
   }
   return seq;
 }
-async function allocToday(person) {
+async function allocToday(person, redo) {
   const t = todayStr(); const rec = dayRec(t); rec.alloc = rec.alloc || {};
-  if (rec.alloc[person]) return rec.alloc[person];
+  // redo: a prioridade mudou no meio do dia. Mantém o que já foi contatado e refaz só o resto
+  const kept = redo ? (rec.alloc[person] || []).filter((x) => isTouched(x[1])) : [];
+  if (redo) delete rec.alloc[person]; else if (rec.alloc[person]) return rec.alloc[person];
   const cfg = S.plan ? S.plan.cfg : planCfg(); const quota = +cfg.perDay[person] || 0; if (!S.plan || !quota || !isWorkday(t, cfg)) return (rec.alloc[person] = []);
   const taken = new Set(); Object.entries(S.daily || {}).forEach(([d, r]) => { if (r.alloc) Object.entries(r.alloc).forEach(([who, ks]) => { if (d === t || who !== person) ks.forEach((x) => taken.add(x[1])); }); });
   // sobras dos dias anteriores desta pessoa voltam primeiro
   const carry = []; Object.entries(S.daily || {}).filter(([d]) => d < t && d >= addDays(t, -21)).sort().forEach(([, r]) => ((r.alloc || {})[person] || []).forEach((x) => { if (!isTouched(x[1]) && !carry.some((y) => y[1] === x[1])) carry.push(x); }));
-  const out = carry.slice(0, quota); const have = new Set(out.map((x) => x[1]));
-  if (out.length < quota) { for (const x of await planSequence()) { if (out.length >= quota) break; if (have.has(x[1]) || taken.has(x[1]) || isTouched(x[1])) continue; out.push(x); have.add(x[1]); } }
+  // ordem: sobras e novos da cidade prioritária, depois sobras e novos do resto
+  const fc = focusOf(cfg); const fk = new Set(); if (fc) (await Pool.state(fc.uf)).obj.rows.forEach((r) => { if (inFocus(fc, fc.uf, r[5])) fk.add(r[0]); });
+  const isF = (x) => fk.has(x[1]); const notF = (x) => !fk.has(x[1]);
+  const out = kept.slice(); const have = new Set(out.map((x) => x[1]));
+  const add = (list, fresh) => { for (const x of list) { if (out.length >= quota) break; if (have.has(x[1]) || (fresh && (taken.has(x[1]) || isTouched(x[1])))) continue; out.push(x); have.add(x[1]); } };
+  add(carry.filter(isF)); if (fc && out.length < quota) add((await planSequence()).filter(isF), true);
+  add(carry.filter(notF)); if (out.length < quota) add(await planSequence(), true);
   rec.alloc[person] = out; save(); return out;
 }
 function quotaLeft(person = S.me) { const rec = dayRec(); return ((rec.alloc || {})[person] || []).filter((x) => !isTouched(x[1])); }
@@ -130,6 +157,13 @@ async function autoReplan() {
   const did = touchedSet().size - (p.done0 || 0); p.lastAuto = t;
   if (exp - did >= dailyCap(p.cfg)) { await genPlan(`Replanejado sozinho: ${exp - did} contatos atrasados passaram para os próximos dias`); toast('Plano replanejado pelo ritmo real'); return true; }
   save(); return false;
+}
+
+// aplica uma única vez a prioridade de Barra do Garças ao plano que já existe (depois de sincronizar)
+async function applyFocusOnce() {
+  if (!S.plan || !Sync.enabled() || S.settings.focusV === 1) return false;
+  if (S.plan.cfg.focus === undefined) await genPlan('Barra do Garças primeiro');
+  S.settings.focusV = 1; saveNow(); return true;
 }
 
 // ritmo: previsto até ontem x feito desde que o plano foi gerado
@@ -307,7 +341,8 @@ VIEWS.plano = () => {
       <label><span>Aquecimento antes das ligações (dias)</span><input type="number" min="0" max="14" name="adsLead" value="${cfg.adsLead}"></label>
       <label><span>Dias úteis por onda</span><input type="number" min="1" max="15" name="waveDays" value="${cfg.waveDays}"></label>
       <label><span>Diagnósticos por dia (Tiago)</span><input type="number" min="1" max="10" name="diagSlots" value="${cfg.diagSlots}"></label>
-      <label class="full"><span>Ordem dos estados (o primeiro é trabalhado antes)</span><input name="order" value="${esc(cfg.order.join(', '))}" placeholder="MT, GO, MS, MG, PR, SC"></label>
+      <label class="full"><span>Cidade prioritária (vem antes de tudo; deixe vazio para não ter)</span><input name="focus" value="${esc(focusOf(cfg) ? focusOf(cfg).city + '/' + focusOf(cfg).uf : '')}" placeholder="Ex.: Barra do Garças/MT"></label>
+      <label class="full"><span>Depois dela, ordem dos estados</span><input name="order" value="${esc(cfg.order.join(', '))}" placeholder="MT, GO, MS, MG, PR, SC"></label>
       <div class="full"><span class="lbl2">Classes no plano</span><div class="chips">${Object.entries(TIERS).map(([k, l]) => `<label class="chip ${cfg.tiers.includes(k) ? 'on' : ''}"><input type="checkbox" name="tier" value="${k}" ${cfg.tiers.includes(k) ? 'checked' : ''} hidden>${k} · ${l}</label>`).join('')}</div></div>
       <label class="full"><span>Dias sem prospecção (feriados municipais, folgas, viagens) — um por linha, ex.: 24/12/2026</span><textarea name="blocked" rows="2">${esc((cfg.blocked || []).map((x) => x.split('-').reverse().join('/')).join('\n'))}</textarea></label>
       <div class="btns end"><button class="btn primary">${p ? 'Salvar e replanejar' : 'Gerar o plano'}</button></div>
@@ -337,13 +372,13 @@ VIEWS.plano = () => {
     ${(ui.waveView || 'cards') === 'table' ? `<section class="card"><div class="tscroll"><table class="tbl wtbl"><thead><tr><th>Onda</th><th>UF</th><th>Anunciar em (raio 30–40 km)</th><th>Anúncio começa</th><th>Ligações</th><th>Empresas</th><th>Verba</th><th>Status</th></tr></thead><tbody>
       ${W.map((w) => `<tr class="st-${waveStatus(w)[0]}"><td><b>${w.i}</b></td><td>${w.uf}</td><td>${esc(adNames(w).join(', '))}<br><small>ligações: ${esc(w.cities.slice(0, 4).map((c) => c[1]).join(' → '))}${w.cities.length > 4 ? ` +${w.cities.length - 4}` : ''}</small></td><td><b>${dm(w.ads)}</b></td><td>${dm(w.first)} → ${dm(w.last)}</td><td>${w.n.toLocaleString('pt-BR')}</td><td>${money(w.budget)}</td><td>${waveStatus(w)[1]}</td></tr>`).join('')}
     </tbody></table></div></section>` : `<div class="waves">${W.slice(0, show).map((w) => { const [k, l] = waveStatus(w); const A = w.cities.reduce((a, c) => a + c[2], 0), B = w.cities.reduce((a, c) => a + c[3], 0), C = w.cities.reduce((a, c) => a + c[4] + c[5], 0);
-      return `<article class="wave st-${k}"><header><b>Onda ${w.i}</b><span class="wv-uf">${w.uf}</span><span class="wv-st">${l}</span></header>
+      return `<article class="wave st-${k}"><header><b>Onda ${w.i}</b><span class="wv-uf">${w.uf}</span>${w.focus ? '<span class="wv-uf">★ Prioridade</span>' : ''}<span class="wv-st">${l}</span></header>
         <div class="wv-dates"><div><small>ANÚNCIOS</small><b>${dm(w.ads)} → ${dm(w.last)}</b></div><div><small>LIGAÇÕES</small><b>${dm(w.first)} → ${dm(w.last)}</b></div><div><small>EMPRESAS</small><b>${w.n.toLocaleString('pt-BR')}</b></div></div>
         <div class="wv-ad"><div class="wv-lbl"><span>📣 Anunciar em <small>raio 30–40 km em cada</small></span><button class="btn sm" data-act="copyAd" data-w="${w.i}">Copiar locais</button></div>
           <p class="wv-places">${(w.adPlaces || adNames(w).map((n) => ({ n, c: 0 }))).map((x) => `<span class="pl${x.k === 'cidade' ? ' pc' : ''}">${esc(x.n)}${x.c ? ` <b>${x.c}</b>` : ''}</span>`).join('')}</p>
           ${w.adOut ? `<small class="muted">${w.adOut.toLocaleString('pt-BR')} empresas de cidades pequenas ficam fora do anúncio: só ligação e WhatsApp.</small>` : ''}</div>
         <p class="wv-cls">${A ? `<span class="tg tA">A ${A}</span>` : ''}${B ? `<span class="tg tB">B ${B}</span>` : ''}${C ? `<span class="tg tC">C/D ${C}</span>` : ''}</p>
-        <div class="wv-lbl"><span>📞 Ordem das ligações <small>maior cidade primeiro</small></span></div>
+        <div class="wv-lbl"><span>📞 Ordem das ligações <small>${w.focus ? 'todos os ramos, mais estruturadas primeiro' : 'maior cidade primeiro'}</small></span></div>
         <p class="wv-cities">${w.cities.slice(0, 6).map((c, k) => `<span class="oc"><i>${k + 1}</i>${esc(c[1])} <b>${c[2] + c[3] + c[4] + c[5]}</b></span>`).join('')}${w.cities.length > 6 ? `<span class="oc oc-more">+${w.cities.length - 6} cidades</span>` : ''}</p>
         <div class="wv-bud"><span>Verba prevista <b>${money(w.budget)}</b></span><label><span>Gasto</span><input type="number" min="0" step="1" data-spent="${w.i}" value="${w.spent || ''}" placeholder="R$"></label></div></article>`; }).join('')}</div>
     ${W.length > show ? `<button class="btn block" data-act="waveMore">Ver mais ondas (${W.length - show})</button>` : ''}`}

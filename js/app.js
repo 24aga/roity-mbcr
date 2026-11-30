@@ -1178,7 +1178,9 @@ function renderSearch(q) {
     + sec('Propostas', pr.slice(0, 5).map(([c, p]) => `<a class="s-item" href="#/proposta/${c.id}/${p.id}" data-s="1">${icon('financeiro')}<span><b>${esc(p.title || 'Proposta')} — ${esc(c.name)}</b><small>${fmtDate(p.date)} · ${{ enviada: 'Enviada', aceita: 'Aceita' }[p.status] || 'Rascunho'}</small></span></a>`));
   box.innerHTML = html || `<p class="hint s-hint">Nada encontrado para “${esc(q)}”.</p>`;
 }
-function afterStart() { const n = migrateRoutines(); if (n) { toast(`Rotinas atualizadas em ${pl(n, 'empresa', 'empresas')}`); const y = $('.main').scrollTop; render(); $('.main').scrollTop = y; } }
+function afterStart() {
+  if (typeof applyFocusOnce === 'function') applyFocusOnce().then((ch) => { if (ch) { if (!$('#modal').open && $('#callMode').hidden) render(); toast('Plano atualizado: Barra do Garças primeiro'); } }).catch((e) => console.warn('Prioridade da Barra:', e));
+  const n = migrateRoutines(); if (n) { toast(`Rotinas atualizadas em ${pl(n, 'empresa', 'empresas')}`); const y = $('.main').scrollTop; render(); $('.main').scrollTop = y; } }
 function isDark() { const t = S.settings.theme; return t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); }
 function applyTheme() {
   const t = S.settings.theme; const root = document.documentElement;
@@ -1236,8 +1238,8 @@ document.addEventListener('click', (e) => {
     planSkipToday: async () => { const t = todayStr(); const c = { ...(S.settings.plan || {}) }; const bl = new Set(c.blocked || []); const off = bl.has(t); off ? bl.delete(t) : bl.add(t); c.blocked = [...bl].sort(); S.settings.plan = c;
       toast('Recalculando…'); try { await genPlan(off ? 'Hoje voltou a ter prospecção' : 'Hoje sem prospecção — empurrado para os próximos dias'); toast(off ? 'Hoje voltou para o plano' : 'Hoje ficou livre; o plano andou um dia'); } catch (er) { alert('Não consegui recalcular: ' + er.message); } render(); },
     planUndo: () => { const pv = S.planPrev; if (!pv || !confirm(`Voltar para a versão ${pv.v} do plano (${pv.reason || ''})?`)) return;
-      S.planHist = (S.planHist || []).filter((h) => h.v !== pv.v); S.plan = pv; S.planPrev = null; S.settings.plan = { ...pv.cfg }; syncPlanTasks(); log(`Plano de campanhas: voltou para a v${pv.v}`); saveNow(); render(); toast(`Voltou para a versão ${pv.v}`); },
-    planReset: async () => { if (!confirm('Recriar o plano do zero?\n\nAs configurações voltam ao padrão (100 + 100 contatos/dia, R$ 40/dia, classes A+B, MT → SC) e as ondas são montadas de novo a partir de hoje.\n\nO que vocês já fizeram continua registrado e não volta para a fila. Dá para desfazer.')) return;
+      S.planHist = (S.planHist || []).filter((h) => h.v !== pv.v); S.plan = pv; S.planPrev = null; S.settings.plan = { ...pv.cfg, focus: pv.cfg.focus || '' }; syncPlanTasks(); log(`Plano de campanhas: voltou para a v${pv.v}`); saveNow(); render(); toast(`Voltou para a versão ${pv.v}`); },
+    planReset: async () => { if (!confirm('Recriar o plano do zero?\n\nAs configurações voltam ao padrão (100 + 100 contatos/dia, R$ 40/dia, classes A+B, Barra do Garças primeiro e depois MT → SC) e as ondas são montadas de novo a partir de hoje.\n\nO que vocês já fizeram continua registrado e não volta para a fila. Dá para desfazer.')) return;
       const keep = (S.settings.plan || {}).blocked || []; S.settings.plan = { blocked: keep }; toast('Recriando…'); try { await genPlan('Recriado do zero'); toast('Plano recriado'); } catch (er) { alert('Não consegui recriar: ' + er.message); } render(); },
     waveView: () => { ui.waveView = d.v; render(); },
     cron: () => { ui.cron = d.v; render(); },
@@ -1405,7 +1407,8 @@ document.addEventListener('submit', (e) => {
     const t = taskById(ui.panel.id); if (!g('t')) return; t.checklist.push({ t: g('t'), done: false }); rerender(); setTimeout(() => $('#panel [name="t"]')?.focus(), 30);
   } else if (kind === 'planCfg') {
     const tiers = fd.getAll('tier'); if (!tiers.length) { alert('Escolha pelo menos uma classe.'); return; }
-    S.settings.plan = { ...(S.settings.plan || {}), start: g('start') || '2026-11-27', budgetDay: n('budgetDay') ?? 40, perDay: { Tiago: n('pT') ?? 100, Micaela: n('pM') ?? 100 }, callsPer: n('callsPer') ?? 30,
+    const focus = parseFocus(g('focus')); if (focus === null) { alert('Escreva a cidade prioritária com o estado, ex.: Barra do Garças/MT (ou deixe vazio).'); return; }
+    S.settings.plan = { ...(S.settings.plan || {}), focus, start: g('start') || '2026-11-27', budgetDay: n('budgetDay') ?? 40, perDay: { Tiago: n('pT') ?? 100, Micaela: n('pM') ?? 100 }, callsPer: n('callsPer') ?? 30,
       adsLead: n('adsLead') ?? 4, waveDays: n('waveDays') || 5, diagSlots: n('diagSlots') || 3, tiers, blocked: [...new Set(g('blocked').split(/[\s,;]+/).map((x) => { const m = x.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : x; }).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x)))].sort(),
       order: (() => { const all = ['MT', 'GO', 'MS', 'MG', 'PR', 'SC']; const o = [...new Set(g('order').toUpperCase().split(/[^A-Z]+/).filter((x) => all.includes(x)))]; return o.length ? [...o, ...all.filter((x) => !o.includes(x))] : all; })() };
     const btn = f.querySelector('.btn.primary'); btn.disabled = true; btn.textContent = 'Calculando… (carrega os 6 estados)';

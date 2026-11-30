@@ -1256,3 +1256,9 @@ textarea { resize: vertical; }
 .ptitle { resize: none; overflow: hidden; line-height: 1.25; }
 
 @media (max-width:480px) { #cityBody .cm3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.wave > header > * { white-space: nowrap; }
+@media (max-width:480px) { .wv-dates > div { padding-left: 6px; padding-right: 6px; } .wv-dates b { font-size: 12px; letter-spacing: -.2px; white-space: nowrap; } }
+.wave > header { flex-wrap: wrap; row-gap: 6px; }
+.waves { min-width: 0; } .waves > .wave { min-width: 0; }
+@media (max-width:480px) { .waves { grid-template-columns: minmax(0, 1fr); } .wave > header { gap: 6px; } .wave > header .wv-uf, .wave > header .wv-st { font-size: 11px; padding-left: 7px; padding-right: 7px; } }
+.wv-dates b { font-size: 12px; letter-spacing: -.2px; white-space: nowrap; }
