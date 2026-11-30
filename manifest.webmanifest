@@ -1,7 +1,7 @@
 {
   "name": "Roity MBCR Control",
   "short_name": "Roity MBCR",
-  "description": "Gestão da assessoria Roity e da jornada MBCR das clínicas.",
+  "description": "Gestão da assessoria Roity e da jornada MBCR das empresas.",
   "lang": "pt-BR",
   "start_url": "./#/visao",
   "scope": "./",

@@ -42,7 +42,10 @@ def phone(ddd,num):
     d,n=digits(ddd),digits(num)
     if not n: return ''
     if not d and len(n)>=10: d,n=n[:2],n[2:]
+    d=d.lstrip('0')
     if len(n)==8 and n[0] in '6789': n='9'+n
+    # descarta telefone inválido (DDD 0000, número incompleto ou todo repetido)
+    if not re.fullmatch(r'[1-9][1-9]',d) or len(n) not in (8,9) or len(set(n[-8:]))==1 or n[0]=='0': return ''
     return d+n
 
 def convert(rows):
@@ -53,7 +56,8 @@ def convert(rows):
     for r in rows:
         name=re.sub(r'^\d{2}\.?\d{3}\.?\d{3}\s+','', g(r,'fantasia') or g(r,'razao'))
         p1=phone(g(r,'ddd1'),g(r,'tel1')); p2=phone(g(r,'ddd2') or g(r,'ddd1'),g(r,'tel2'))
-        if not name or not (p1 or p2): continue
+        if not p1: p1,p2=p2,''
+        if not name or not p1: continue
         y=re.search(r'(\d{4})',g(r,'opened')); cap=g(r,'capital').replace('.','').replace(',','.')
         try: cap=int(float(cap or 0))
         except: cap=0

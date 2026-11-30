@@ -95,7 +95,7 @@ const Sync = {
       const remote = await this.fetchRemote();
       if (remote) {
         const n = (remote.data.clinics || []).length;
-        if (confirm(`Encontrei dados na nuvem com ${n} clínica(s).\n\nOK = usar os dados da nuvem neste aparelho\nCancelar = enviar os dados DESTE aparelho para a nuvem (substitui os de lá)`)) {
+        if (confirm(`Encontrei dados na nuvem com ${n} empresa(s).\n\nOK = usar os dados da nuvem neste aparelho\nCancelar = enviar os dados DESTE aparelho para a nuvem (substitui os de lá)`)) {
           applyRemote(remote.data); this.setMeta({ sha: remote.sha, syncedAt: remote.data.updatedAt, dirty: false }); this.set('ok');
         } else { this.setMeta({ sha: remote.sha, dirty: true }); await this.push(); }
       } else { this.setMeta({ dirty: true }); await this.push(); }

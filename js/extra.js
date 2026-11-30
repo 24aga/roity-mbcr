@@ -1,9 +1,9 @@
-// Resultados por clínica, relatórios semestral/anual, financeiro e código de bloqueio.
+// Resultados por empresa, relatórios semestral/anual, financeiro e código de bloqueio.
 'use strict';
 
 // =================== RESULTADOS DO MÊS ===================
-const MF = [['media', 'Investimento em anúncios', 'R$'], ['leads', 'Novos contatos', ''], ['appts', 'Agendamentos', ''], ['shows', 'Comparecimentos', ''], ['sales', 'Pacientes pagantes (vendas)', ''], ['revenue', 'Faturamento das vendas', 'R$']];
-const GOALS = [['revenue', 'Faturamento', 'R$'], ['sales', 'Vendas', ''], ['appts', 'Agendamentos', '']];
+const MF = [['media', 'Investimento em anúncios', 'R$'], ['leads', 'Novos contatos', ''], ['appts', 'Oportunidades', ''], ['shows', 'Oportunidades atendidas', ''], ['sales', 'Clientes pagantes (vendas)', ''], ['revenue', 'Faturamento das vendas', 'R$']];
+const GOALS = [['revenue', 'Faturamento', 'R$'], ['sales', 'Vendas', ''], ['appts', 'Oportunidades', '']];
 const nz = (v) => (v === '' || v == null || isNaN(v) ? null : Number(v));
 function metric(cid, n) { return S.metrics.find((m) => m.clinicId === cid && m.month === n) || null; }
 function metricEnsure(cid, n) { let m = metric(cid, n); if (!m) { m = { id: uid(), clinicId: cid, month: n }; S.metrics.push(m); } return m; }
@@ -34,7 +34,7 @@ function resultsTab(c) {
     <div class="grid2">
       <section class="card"><header><h3>Números do mês ${n}</h3><small class="muted" id="mSaved">salvo automaticamente</small></header>
         <div class="mform">${MF.map(([f, l, u]) => `<label><span>${l}${u ? ' (R$)' : ''}</span><input type="number" inputmode="decimal" min="0" step="any" data-mf="${f}" data-c="${c.id}" data-n="${n}" value="${m[f] ?? ''}" placeholder="não informado"></label>`).join('')}</div>
-        <p class="hint">Campo vazio aparece como “não informado”, nunca como zero.</p></section>
+        <p class="hint"><b>Oportunidade</b> = quem agendou, pediu orçamento, marcou visita ou entrou em negociação. <b>Atendida</b> = quem compareceu ou recebeu a proposta. Campo vazio aparece como “não informado”, nunca como zero.</p></section>
       <section class="card"><header><h3>Meta do mês</h3><small class="muted">vale para todos os meses</small></header>
         ${GOALS.map(([g, l, u]) => { const v = nz(m[g]); const goal = nz(goals[g]); const p = goal && v != null ? v / goal : null;
           return `<div class="goal"><div class="goal-h"><b>${l}</b><span>${fmtN(v, u)} de <input type="number" min="0" step="any" class="goal-in" data-goal="${g}" data-c="${c.id}" value="${goals[g] ?? ''}" placeholder="meta"></span></div>
@@ -43,23 +43,23 @@ function resultsTab(c) {
     </div>
     <section class="card"><header><h3>Indicadores</h3></header><div class="kgrid k4g">
       <div><span>Custo por contato</span><b>${money(k.cpl)}</b><small>anúncios ÷ contatos</small></div>
-      <div><span>Custo por paciente</span><b>${money(k.cac)}</b><small>anúncios ÷ vendas</small></div>
-      <div><span>Taxa de agendamento</span><b>${pct(k.agRate)}</b><small>agendamentos ÷ contatos</small></div>
-      <div><span>Comparecimento</span><b>${pct(k.showRate)}</b><small>compareceram ÷ agendados</small></div>
-      <div><span>Fechamento</span><b>${pct(k.close)}</b><small>vendas ÷ comparecimentos</small></div>
+      <div><span>Custo por cliente</span><b>${money(k.cac)}</b><small>anúncios ÷ vendas</small></div>
+      <div><span>Taxa de oportunidades</span><b>${pct(k.agRate)}</b><small>oportunidades ÷ contatos</small></div>
+      <div><span>Oportunidades atendidas</span><b>${pct(k.showRate)}</b><small>atendidas ÷ oportunidades</small></div>
+      <div><span>Fechamento</span><b>${pct(k.close)}</b><small>vendas ÷ atendidas</small></div>
       <div><span>Ticket médio</span><b>${money(k.ticket)}</b><small>faturamento ÷ vendas</small></div>
       <div><span>Retorno sobre anúncios</span><b>${fmtX(k.roas)}</b><small>faturamento ÷ anúncios</small></div>
       <div><span>Faturamento base</span><b>${money(c.baseRevenue)}</b><small>antes da Roity</small></div>
     </div></section>
-    <section class="card"><header><h3>Evolução</h3></header><div class="tscroll"><table class="tbl"><thead><tr><th>Mês</th><th>Contatos</th><th>Agend.</th><th>Vendas</th><th>Faturamento</th><th>Meta</th></tr></thead><tbody>
+    <section class="card"><header><h3>Evolução</h3></header><div class="tscroll"><table class="tbl"><thead><tr><th>Mês</th><th>Contatos</th><th>Oport.</th><th>Vendas</th><th>Faturamento</th><th>Meta</th></tr></thead><tbody>
       ${all.map((i) => { const mm = metric(c.id, i) || {}; const p = goalPct(c, i); return `<tr class="${i === n ? 'sel' : ''}"><td><button class="lnk" data-act="resN2" data-n="${i}">${i} · ${monthName(c, i)}</button></td><td>${mm.leads ?? '—'}</td><td>${mm.appts ?? '—'}</td><td>${mm.sales ?? '—'}</td><td>${mm.revenue != null ? money(mm.revenue) : '—'}</td><td>${p == null ? '—' : Math.round(p * 100) + '%'}</td></tr>`; }).join('')}
     </tbody></table></div></section>`;
 }
 function metricsBlock(c, n) {
   const m = metric(c.id, n) || {}; const p = metric(c.id, n - 1); const k = kpis(m); const kp = p ? kpis(p) : null; const goals = c.goals || {};
-  const rows = [['Novos contatos', fmtN(nz(m.leads)), p ? fmtN(nz(p.leads)) : '—'], ['Agendamentos', fmtN(nz(m.appts)), p ? fmtN(nz(p.appts)) : '—'], ['Comparecimentos', fmtN(nz(m.shows)), p ? fmtN(nz(p.shows)) : '—'],
-    ['Pacientes pagantes', fmtN(nz(m.sales)), p ? fmtN(nz(p.sales)) : '—'], ['Faturamento das vendas', fmtN(nz(m.revenue), 'R$'), p ? fmtN(nz(p.revenue), 'R$') : '—'], ['Investimento em anúncios', fmtN(nz(m.media), 'R$'), p ? fmtN(nz(p.media), 'R$') : '—'],
-    ['Custo por contato', money(k.cpl), kp ? money(kp.cpl) : '—'], ['Custo por paciente', money(k.cac), kp ? money(kp.cac) : '—'], ['Fechamento', pct(k.close), kp ? pct(kp.close) : '—']];
+  const rows = [['Novos contatos', fmtN(nz(m.leads)), p ? fmtN(nz(p.leads)) : '—'], ['Oportunidades', fmtN(nz(m.appts)), p ? fmtN(nz(p.appts)) : '—'], ['Oportunidades atendidas', fmtN(nz(m.shows)), p ? fmtN(nz(p.shows)) : '—'],
+    ['Clientes pagantes', fmtN(nz(m.sales)), p ? fmtN(nz(p.sales)) : '—'], ['Faturamento das vendas', fmtN(nz(m.revenue), 'R$'), p ? fmtN(nz(p.revenue), 'R$') : '—'], ['Investimento em anúncios', fmtN(nz(m.media), 'R$'), p ? fmtN(nz(p.media), 'R$') : '—'],
+    ['Custo por contato', money(k.cpl), kp ? money(kp.cpl) : '—'], ['Custo por cliente', money(k.cac), kp ? money(kp.cac) : '—'], ['Fechamento', pct(k.close), kp ? pct(kp.close) : '—']];
   const gp = GOALS.map(([g, l, u]) => { const v = nz(m[g]); const goal = nz(goals[g]); return goal ? `<div><span>${l.toUpperCase()}</span><b>${v == null ? '—' : Math.round((v / goal) * 100) + '%'}</b><small>${fmtN(v, u)} de ${fmtN(goal, u)}</small></div>` : ''; }).join('');
   return `${gp ? `<div class="r-stats r-goals">${gp}</div>` : ''}<table class="tbl p-tbl"><thead><tr><th>Indicador</th><th>Mês ${n}</th><th>Mês anterior</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${r[0]}</td><td><b>${r[1]}</b></td><td>${r[2]}</td></tr>`).join('')}</tbody></table>
     <p class="hint">Faturamento base (antes da Roity): ${money(c.baseRevenue)}. Valores não lançados aparecem como “não informado”.</p>`;
@@ -79,10 +79,10 @@ function periodReport(c, from, to, title) {
       <div class="r-body">
         <div class="r-eyebrow">${title.toUpperCase()} · ${c.startDate ? fmtDate(monthStart(c, from), { month: 'long', year: 'numeric' }).toUpperCase() + ' A ' + fmtDate(monthStart(c, to), { month: 'long', year: 'numeric' }).toUpperCase() : ''}</div>
         <h1>${esc(c.name)}</h1>
-        <div class="r-stats"><div class="hero"><span>FATURAMENTO DAS VENDAS</span><b>${fmtN(s.revenue, 'R$')}</b></div><div><span>PACIENTES PAGANTES</span><b>${fmtN(s.sales)}</b></div><div><span>ENTREGAS CONCLUÍDAS</span><b>${done.length}/${tasks.length}</b></div></div>
+        <div class="r-stats"><div class="hero"><span>FATURAMENTO DAS VENDAS</span><b>${fmtN(s.revenue, 'R$')}</b></div><div><span>CLIENTES PAGANTES</span><b>${fmtN(s.sales)}</b></div><div><span>ENTREGAS CONCLUÍDAS</span><b>${done.length}/${tasks.length}</b></div></div>
         <h2><span class="r-badge">01</span>Resultados do período</h2>
         <table class="tbl p-tbl"><thead><tr><th>Indicador</th><th>Total do período</th></tr></thead><tbody>
-          ${[['Novos contatos', fmtN(s.leads)], ['Agendamentos', fmtN(s.appts)], ['Comparecimentos', fmtN(s.shows)], ['Pacientes pagantes', fmtN(s.sales)], ['Faturamento das vendas', fmtN(s.revenue, 'R$')], ['Investimento em anúncios', fmtN(s.media, 'R$')], ['Custo por paciente', money(k.cac)], ['Ticket médio', money(k.ticket)], ['Retorno sobre anúncios', fmtX(k.roas)]].map((r) => `<tr><td>${r[0]}</td><td><b>${r[1]}</b></td></tr>`).join('')}
+          ${[['Novos contatos', fmtN(s.leads)], ['Oportunidades', fmtN(s.appts)], ['Oportunidades atendidas', fmtN(s.shows)], ['Clientes pagantes', fmtN(s.sales)], ['Faturamento das vendas', fmtN(s.revenue, 'R$')], ['Investimento em anúncios', fmtN(s.media, 'R$')], ['Custo por cliente', money(k.cac)], ['Ticket médio', money(k.ticket)], ['Retorno sobre anúncios', fmtX(k.roas)]].map((r) => `<tr><td>${r[0]}</td><td><b>${r[1]}</b></td></tr>`).join('')}
         </tbody></table>
         <h2><span class="r-badge">02</span>Evolução mês a mês</h2>
         <div class="r-chart">${months.map((i, j) => `<div><i style="height:${revs[j] ? Math.max(4, (revs[j] / maxR) * 100) : 2}%"></i><small>${i}</small></div>`).join('')}</div>
@@ -141,18 +141,18 @@ VIEWS.financeiro = () => {
         return `<li class="pay"><span class="pay-n"><b>${esc(c.name)}</b><small>${p.kind === 'implantacao' ? 'Implantação' : 'Mensalidade'} · vence ${fmtShort(p.due)}${p.paidAt ? ' · recebido ' + fmtShort(p.paidAt) : ''}</small></span>
           <b class="pay-v">${money(p.amount)}</b>${pill(k === 'pago' ? 'concluido' : k === 'atrasado' ? 'atrasado' : 'andamento', l)}
           <button class="btn sm ${p.paidAt ? '' : 'primary'}" data-act="payToggle" data-id="${esc(p.id)}">${p.paidAt ? 'Desfazer' : '✓ Recebido'}</button></li>`; }).join('')}</ul>`
-      : empty('Nenhuma cobrança neste mês. As mensalidades aparecem para clínicas ativas ou em onboarding.', 'financeiro')}</section>
+      : empty('Nenhuma cobrança neste mês. As mensalidades aparecem para empresas ativas ou em onboarding.', 'financeiro')}</section>
     ${allLate.length ? `<div class="notice warn">Inadimplência: ${pl(allLate.length, 'cobrança atrasada', 'cobranças atrasadas')}, total ${money(sum(allLate))}. ${[...new Set(allLate.map((p) => clinicById(p.clinicId).name))].map(esc).join(', ')}.</div>` : ''}
     <div class="grid2">
       <section class="card"><header><h3>Margem por cliente (estimada)</h3></header>
-        ${act.length ? `<div class="tscroll"><table class="tbl rtbl"><thead><tr><th>Clínica</th><th>Mensalidade</th><th>Horas/mês</th><th>Custo</th><th>Margem</th></tr></thead><tbody>
+        ${act.length ? `<div class="tscroll"><table class="tbl rtbl"><thead><tr><th>Empresa</th><th>Mensalidade</th><th>Horas/mês</th><th>Custo</th><th>Margem</th></tr></thead><tbody>
           ${act.map((c) => { const h = clinicHours(c); const cost = h * hc + tc; const mg = (+c.price || 0) - cost;
-            return `<tr><td data-l="Clínica"><a href="#/clinica/${c.id}">${esc(c.name)}</a></td><td data-l="Mensalidade">${money(c.price)}</td><td data-l="Horas/mês">${h.toFixed(0)}h</td><td data-l="Custo">${hc || tc ? money(cost) : '—'}</td><td data-l="Margem"><b>${hc || tc ? money(mg) + ' (' + Math.round((mg / (+c.price || 1)) * 100) + '%)' : '—'}</b></td></tr>`; }).join('')}
+            return `<tr><td data-l="Empresa"><a href="#/clinica/${c.id}">${esc(c.name)}</a></td><td data-l="Mensalidade">${money(c.price)}</td><td data-l="Horas/mês">${h.toFixed(0)}h</td><td data-l="Custo">${hc || tc ? money(cost) : '—'}</td><td data-l="Margem"><b>${hc || tc ? money(mg) + ' (' + Math.round((mg / (+c.price || 1)) * 100) + '%)' : '—'}</b></td></tr>`; }).join('')}
         </tbody></table></div><p class="hint">${hc || tc ? `Custo = horas × ${money(hc)}/h + ${money(tc)} de ferramentas por cliente.` : 'Defina o custo da sua hora e das ferramentas em Configurações para ver a margem.'}</p>` : empty('Sem clientes ativos.', 'clinicas')}</section>
       <section class="card"><header><h3>Clientes e retenção</h3></header>
         <dl class="dl"><dt>Clientes ativos</dt><dd>${act.length}</dd><dt>Já atendidos (com jornada)</dt><dd>${started.length}</dd><dt>Encerrados</dt><dd>${gone.length}</dd>
         <dt>Retenção</dt><dd><b>${retention == null ? 'não informado' : Math.round(retention * 100) + '%'}</b></dd><dt>Projeção em 12 meses</dt><dd>${money(mrr * 12)} (antes de custos e impostos)</dd></dl>
-        <p class="hint">A verba de anúncios é paga pela clínica direto à plataforma e não entra na receita da Roity.</p></section>
+        <p class="hint">A verba de anúncios é paga pela empresa direto à plataforma e não entra na receita da Roity.</p></section>
     </div>`;
 };
 

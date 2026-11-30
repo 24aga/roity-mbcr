@@ -7,7 +7,6 @@ const view = () => $('#view');
 const opt = (list, cur) => list.map(([v, l]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`).join('');
 const optS = (list, cur) => list.map((v) => `<option${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
 const stageLabel = (k) => (STAGES.find((s) => s[0] === k) || [k, k])[1];
-const segLabel = (k) => ({ estetica: 'Estética', odontologia: 'Odontologia' }[k] || k || '—');
 const clinicById = (id) => S.clinics.find((c) => c.id === id);
 const taskById = (id) => S.tasks.find((t) => t.id === id);
 const journeyClinics = () => S.clinics.filter((c) => c.journey);
@@ -48,7 +47,7 @@ const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="
 
 // ================= roteamento =================
 const NAV = [
-  ['visao', 'Visão geral', '◧'], ['mapa', 'Mapa MBCR', '✳'], ['clinicas', 'Clínicas', '⌂'], ['leads', 'Prospecção', ''], ['plano', 'Plano de campanhas', ''], ['tarefas', 'Tarefas', '☑'],
+  ['visao', 'Visão geral', '◧'], ['mapa', 'Mapa MBCR', '✳'], ['clinicas', 'Empresas', '⌂'], ['leads', 'Prospecção', ''], ['plano', 'Plano de campanhas', ''], ['tarefas', 'Tarefas', '☑'],
   ['calendario', 'Calendário', ''], ['criativos', 'Criativos', ''], ['apresentar', 'Apresentar ao cliente', ''],
   ['financeiro', 'Financeiro', 'R$'], ['config', 'Configurações', '⚙'],
 ];
@@ -197,7 +196,7 @@ function meuDiaHTML() {
   const chk = DAILY_CHECKS.map((dc) => {
     const done = ops.filter((c) => rec[dc.k][c.id]).length;
     return `<div class="md-chk"><div class="md-chk-h"><b>${dc.t}</b><span>${done}/${ops.length}</span></div><small>${dc.d} · ${dc.o}</small>
-      <div class="chips">${ops.map((c) => `<button class="chip ${rec[dc.k][c.id] ? 'on' : ''}" data-act="dailyChk" data-k="${dc.k}" data-c="${c.id}" aria-pressed="${!!rec[dc.k][c.id]}">${rec[dc.k][c.id] ? '✓ ' : ''}${esc(c.name)}</button>`).join('') || '<small class="muted">Nenhuma clínica ativa.</small>'}</div></div>`;
+      <div class="chips">${ops.map((c) => `<button class="chip ${rec[dc.k][c.id] ? 'on' : ''}" data-act="dailyChk" data-k="${dc.k}" data-c="${c.id}" aria-pressed="${!!rec[dc.k][c.id]}">${rec[dc.k][c.id] ? '✓ ' : ''}${esc(c.name)}</button>`).join('') || '<small class="muted">Nenhuma empresa ativa.</small>'}</div></div>`;
   }).join('');
   const open = S.tasks.filter((t) => t.status !== 'concluido' && t.due <= today && clinicById(t.clinicId)).length;
   const pr = prospRec(today); const backs = leadClinics().filter((c) => mine(c) && c.nextDate && c.nextDate <= today).sort((a, b) => a.nextDate.localeCompare(b.nextDate));
@@ -211,7 +210,7 @@ function meuDiaHTML() {
       ${meetings.length ? `<div class="md-meet">${meetings.map((m) => `<button class="md-mt ${m.status === 'concluido' ? 'done' : ''}" data-act="task" data-id="${m.id}"><b>${m.time || '--:--'}</b><span>${esc(m.title.replace(/ \\(60 min\\)/, ''))}<small>${esc(clinicById(m.clinicId).name)}</small></span></button>`).join('')}</div>` : ''}
       ${chk}
       ${(() => { const wt = S.tasks.filter((x) => x.planTask && x.status !== 'concluido' && x.due <= today && x.owner === S.me); return wt.length ? `<div class="md-chk"><div class="md-chk-h"><b>Plano de campanhas</b><span>${wt.length}</span></div><ul class="tlist">${wt.map((x) => taskRow(x)).join('')}</ul></div>` : ''; })()}
-      <a class="md-link" href="#/tarefas" data-act="tf" data-f="hoje">${open ? `${pl(open, 'tarefa das clínicas para hoje', 'tarefas das clínicas para hoje')} →` : 'Tarefas das clínicas: tudo em dia ✓'}</a></div>`;
+      <a class="md-link" href="#/tarefas" data-act="tf" data-f="hoje">${open ? `${pl(open, 'tarefa das empresas para hoje', 'tarefas das empresas para hoje')} →` : 'Tarefas das empresas: tudo em dia ✓'}</a></div>`;
     return `<div class="md-b${live}"><header><span class="md-time">${b.range[0]}–${b.range[1]}</span><h4>Prospecção ativa</h4>
         <button class="md-done ${pr.prospDone ? 'on' : ''}" data-act="prospDone" aria-pressed="${pr.prospDone}">${pr.prospDone ? '✓ Feita' : 'Marcar 2h feitas'}</button></header>
       ${(() => { const cfg = S.plan ? S.plan.cfg : null; const w = currentWave(); const goal = cfg ? +cfg.perDay[S.me] || 0 : g.calls; const al = ((dayRec(today).alloc || {})[S.me] || []); const left = al.filter((x) => !isTouched(x[1])).length;
@@ -235,11 +234,11 @@ function meuDiaHTML() {
 }
 function leadForm() {
   modal(`<form data-form="leadNew" class="mform"><h2>Novo lead</h2>
-    <label class="full"><span>Nome da clínica *</span><input name="name" required></label>
+    <label class="full"><span>Nome da empresa *</span><input name="name" required></label>
     <label><span>Telefone</span><input name="phone" inputmode="tel"></label>
     <label><span>Contato (nome)</span><input name="contact"></label>
     <label><span>Cidade</span><input name="city"></label>
-    <label><span>Segmento</span><select name="segment">${opt([['estetica', 'Estética'], ['odontologia', 'Odontologia']], 'estetica')}</select></label>
+    <label><span>Segmento</span>${segInput('')}</label>
     <label class="full"><span>Próxima ação</span><input name="nextAction" value="Primeira ligação"></label>
     <label><span>Data do contato</span><input type="date" name="nextDate" value="${todayStr()}"></label>
     <div class="btns end"><button type="button" class="btn" data-act="closeModal">Cancelar</button><button class="btn primary">Salvar lead</button></div></form>`);
@@ -289,7 +288,7 @@ VIEWS.visao = () => {
   const hello = (() => { const h = +new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, hour: 'numeric', hour12: false }).format(new Date()); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; })();
 
   view().innerHTML = `
-    ${hasDemo ? `<div class="notice demo-n"><span>Você está vendo <b>dados de demonstração</b> (marcados DEMO).</span><button class="btn sm danger" data-act="clearDemo">Apagar clínicas DEMO</button></div>` : ''}
+    ${hasDemo ? `<div class="notice demo-n"><span>Você está vendo <b>dados de demonstração</b> (marcados DEMO).</span><button class="btn sm danger" data-act="clearDemo">Apagar empresas DEMO</button></div>` : ''}
     ${(() => { const real = S.clinics.some((c) => !c.demo); const lb = S.settings.lastBackup; const days = lb ? diffDays(lb, today) : null;
       return real && !Sync.enabled() && (days == null || days >= 7) ? `<div class="notice warn demo-n"><span>💾 ${days == null ? 'Você ainda não fez nenhum backup.' : `Último backup há ${days} dias.`} Seus dados ficam só neste aparelho.</span><button class="btn sm primary" data-act="exportJSON">Baixar backup agora</button></div>` : ''; })()}
     <div class="hello hello-row"><div><small>${fmtDate(today, { weekday: 'long', day: '2-digit', month: 'long' })}</small><h2>${hello}, ${esc(S.me)}.</h2></div>
@@ -312,12 +311,12 @@ VIEWS.visao = () => {
     ${campaignCard()}
     ${meuDiaHTML()}
     <div class="kpis k3 mini">
-      <a class="kpi" href="#/clinicas"><span>Clínicas ativas</span><b>${active.length}<small> / ${goal}</small></b>
+      <a class="kpi" href="#/clinicas"><span>Empresas ativas</span><b>${active.length}<small> / ${goal}</small></b>
         <div class="bar"><i style="width:${Math.min(100, (active.length / goal) * 100)}%"></i></div></a>
       <a class="kpi" href="#/financeiro"><span>Receita mensal</span><b>${money(mrr)}</b><em>Meta: ${money(goal * 2500)}</em></a>
       <a class="kpi" href="#/criativos"><span>Criativos em produção</span><b>${pendingCr.length}</b><em>No mês atual</em></a>
     </div>
-    <h3 class="sec-t">Hoje em cada clínica</h3>
+    <h3 class="sec-t">Hoje em cada empresa</h3>
     ${weekClinics.length ? `<div class="wk">${weekClinics.map(({ c, n, tasks, st }) => `
       <section class="card wkc">
         <header><div><h3><a href="#/clinica/${c.id}" data-act="openToday" data-id="${c.id}">${esc(c.name)}</a>${demoBadge(c)}</h3>
@@ -325,7 +324,7 @@ VIEWS.visao = () => {
           <a class="btn sm" href="#/mapa/${c.id}" data-act="openMap" data-id="${c.id}">Mapa</a></header>
         ${st ? `<div class="wk-p"><div class="bar"><i style="width:${st.p * 100}%"></i></div><span>${Math.round(st.p * 100)}% do mês</span></div>` : ''}
         ${todayHTML(c, true)}
-      </section>`).join('')}</div>` : empty('Nenhuma clínica ativa com jornada. Cadastre uma em Clínicas.')}
+      </section>`).join('')}</div>` : empty('Nenhuma empresa ativa com jornada. Cadastre uma em Empresas.')}
     <div class="grid2">
       <section class="card">
         <header><h3>Alertas</h3></header>
@@ -335,7 +334,7 @@ VIEWS.visao = () => {
         <header><h3>Carga de trabalho estimada (mês)</h3><a class="link" href="#/config">Ajustar →</a></header>
         ${Object.entries(cap.people).map(([p, v]) => `<div class="cap"><div class="cap-h"><b>${p}</b><span>${v.need.toFixed(0)}h de ${v.cap}h</span></div>
           <div class="bar ${v.need > v.cap ? 'over' : ''}"><i style="width:${Math.min(100, (v.need / v.cap) * 100)}%"></i></div></div>`).join('')}
-        <p class="hint">Cerca de <b>${cap.perClinic.toFixed(0)}h por clínica/mês</b> (tarefas do mês + rotina diária). Com as horas atuais, cabem <b>~${cap.fits} clínicas</b>. A prospecção (${PROSPECT_MIN / 60}h/dia do Tiago) fica fora desta conta.</p>
+        <p class="hint">Cerca de <b>${cap.perClinic.toFixed(0)}h por empresa/mês</b> (tarefas do mês + rotina diária). Com as horas atuais, cabem <b>~${cap.fits} empresas</b>. A prospecção (${PROSPECT_MIN / 60}h/dia do Tiago) fica fora desta conta.</p>
       </section>
     </div>`;
 };
@@ -362,7 +361,7 @@ function buildAlerts() {
       const bl = S.tasks.filter((t) => t.clinicId === c.id && t.status === 'bloqueado');
       if (bl.length) out.push({ k: 'warn', t: `${c.name}: ${pl(bl.length, 'tarefa bloqueada', 'tarefas bloqueadas')}`, d: bl.slice(0, 2).map((t) => esc(t.title)).join(' · ') });
       if (n === 6 || n === 5) out.push({ k: 'warn', t: `${c.name}: avaliação do 1º ciclo se aproxima`, d: 'Garantia só conforme termos assinados e revisão humana/jurídica.' });
-      if (n === 10 || n === 11) out.push({ k: 'info', t: `${c.name}: decisão de mídia dos meses 11–12`, d: 'Registrar se pausa (padrão) ou mantém tráfego, com aprovação da clínica.' });
+      if (n === 10 || n === 11) out.push({ k: 'info', t: `${c.name}: decisão de mídia dos meses 11–12`, d: 'Registrar se pausa (padrão) ou mantém tráfego, com aprovação da empresa.' });
     }
     if (c.exclusivity === 'em_analise') out.push({ k: 'info', t: `${c.name}: exclusividade em análise`, d: 'Não prometer território antes de aprovação manual.' });
     if (c.payment === 'atrasado') out.push({ k: 'warn', t: `${c.name}: pagamento atrasado`, d: 'Ver Financeiro.' });
@@ -399,7 +398,7 @@ VIEWS.mapa = () => {
         ${cl.map((c) => `<option value="${c.id}"${clinic && c.id === clinic.id ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}
       </select></label>
       <div class="seg" role="tablist">${modes.map(([k, l, sh]) => `<button role="tab" aria-selected="${ui.mapMode === k}" data-act="mapMode" data-m="${k}"><span class="l-long">${l}</span><span class="l-short">${sh}</span></button>`).join('')}</div>
-      ${clinic ? `<div class="map-prog">${progressInline(overallFor(clinic))}<span>Mês atual: <b>${currentMonth(clinic) > 12 ? 'encerrada' : currentMonth(clinic) || 'não iniciou'}</b></span></div>` : '<div class="map-prog muted">Modelo: sem status. Escolha uma clínica para acompanhar.</div>'}
+      ${clinic ? `<div class="map-prog">${progressInline(overallFor(clinic))}<span>Mês atual: <b>${currentMonth(clinic) > 12 ? 'encerrada' : currentMonth(clinic) || 'não iniciou'}</b></span></div>` : '<div class="map-prog muted">Modelo: sem status. Escolha uma empresa para acompanhar.</div>'}
     </div>
     <div id="mapBody" class="map-body mode-${ui.mapMode}"></div>`;
   const body = $('#mapBody');
@@ -451,7 +450,7 @@ function branchItem(t, clinic) {
     <span class="dayb">Dia ${dayOf(t)}</span><span class="bi"><button class="lnk" data-act="task" data-id="${t.id}">${esc(t.title)}</button><small>${esc(t.owner)} · ${fmtShort(t.due)} ${s.k === 'atrasado' || s.k === 'bloqueado' ? pill(s.k, s.l) : ''}</small></span></li>`;
 }
 function kanbanHTML(clinic) {
-  if (!clinic) return empty('Escolha uma clínica para ver o Kanban das tarefas.');
+  if (!clinic) return empty('Escolha uma empresa para ver o Kanban das tarefas.');
   const cur = Math.min(12, Math.max(1, currentMonth(clinic)));
   const mf = ui.kanMonth === '' ? cur : +ui.kanMonth;
   const tasks = S.tasks.filter((t) => t.clinicId === clinic.id && (mf === 0 || t.month === mf));
@@ -473,13 +472,13 @@ function listHTML(clinic) {
   }).join('');
 }
 
-// ---------- Clínicas ----------
+// ---------- Empresas ----------
 VIEWS.clinicas = () => {
   const cols = STAGES;
   view().innerHTML = `
-    <div class="page-h"><p class="muted">Suas clínicas por etapa. Toque para abrir · arraste para mudar de etapa<span class="touch-only"> (segure o cartão)</span>.</p>
-      <span class="btns" style="margin:0"><button class="btn" data-act="leadNew">+ Lead rápido</button><button class="btn primary" data-act="newClinic">+ Nova clínica</button></span></div>
-    ${S.clinics.some((c) => c.demo) ? `<div class="notice demo-n"><span>Estas clínicas marcadas <b>DEMO</b> são só exemplo.</span><button class="btn sm danger" data-act="clearDemo">Apagar clínicas DEMO</button></div>` : ''}
+    <div class="page-h"><p class="muted">Suas empresas por etapa. Toque para abrir · arraste para mudar de etapa<span class="touch-only"> (segure o cartão)</span>.</p>
+      <span class="btns" style="margin:0"><button class="btn" data-act="leadNew">+ Lead rápido</button><button class="btn primary" data-act="newClinic">+ Nova empresa</button></span></div>
+    ${S.clinics.some((c) => c.demo) ? `<div class="notice demo-n"><span>Estas empresas marcadas <b>DEMO</b> são só exemplo.</span><button class="btn sm danger" data-act="clearDemo">Apagar empresas DEMO</button></div>` : ''}
     ${S.clinics.length ? `<div class="pipeline">${cols.map(([k, l]) => {
       let list = S.clinics.filter((c) => c.stage === k); const total = list.length;
       if (k === 'lead' && total > 6) list = [...list].sort((a, b) => (a.nextDate || '9').localeCompare(b.nextDate || '9')).slice(0, 6);
@@ -491,16 +490,16 @@ VIEWS.clinicas = () => {
             <span>${segLabel(c.segment)} · ${esc(c.city || '—')}${c.uf ? '/' + esc(c.uf) : ''}</span>${c.nextDate && ['lead', 'proposta', 'negociacao'].includes(c.stage) ? `<small class="${c.nextDate <= todayStr() ? 'red' : ''}">Retorno: ${fmtShort(c.nextDate)}</small>` : ''}
             ${st ? `<div class="bar sm"><i style="width:${st.p * 100}%"></i></div><small>${n > 12 ? 'Jornada encerrada' : n ? 'Mês ' + n + ' de 12' : 'Começa ' + fmtShort(c.startDate)} · ${Math.round(st.p * 100)}%</small>` : '<small>Jornada não iniciada</small>'}</a>`;
         }).join('') || '<div class="pempty">—</div>'}</section>`;
-    }).join('')}</div>` : empty('Nenhuma clínica ainda. Toque em + Clínica para cadastrar a primeira.', 'clinicas')}`;
+    }).join('')}</div>` : empty('Nenhuma empresa ainda. Toque em + Empresa para cadastrar a primeira.', 'clinicas')}`;
 };
 
 VIEWS.clinica = () => {
   const c = clinicById(route.params[0]);
-  if (!c) { view().innerHTML = empty('Clínica não encontrada.'); return; }
+  if (!c) { view().innerHTML = empty('Empresa não encontrada.'); return; }
   const tabs = [['hoje', 'Hoje'], ['resultados', 'Resultados'], ['resumo', 'Resumo'], ['jornada', 'Jornada'], ['tarefas', 'Tarefas'], ['contrato', 'Contrato e garantia'], ['historico', 'Histórico']];
   const st = c.journey ? overallFor(c) : null; const n = currentMonth(c);
   let body = '';
-  const oldR = c.journey && c.journey.routinesV !== 3 ? `<div class="notice demo-n"><span>Esta clínica ainda está com as rotinas antigas. Atualize para receber o ciclo de campanha e conteúdo e as rotinas de segunda.</span><button class="btn sm primary" data-act="refreshOne" data-id="${c.id}">Atualizar rotinas</button></div>` : '';
+  const oldR = c.journey && c.journey.routinesV !== 3 ? `<div class="notice demo-n"><span>Esta empresa ainda está com as rotinas antigas. Atualize para receber o ciclo de campanha e conteúdo e as rotinas de segunda.</span><button class="btn sm primary" data-act="refreshOne" data-id="${c.id}">Atualizar rotinas</button></div>` : '';
   if (ui.clinicTab === 'hoje') {
     body = oldR + (['lead', 'proposta', 'negociacao'].includes(c.stage) ? leadCard(c) : '') + (c.journey ? todayHTML(c, false) : empty('Jornada ainda não iniciada. Quando a proposta for aceita, as tarefas aparecem aqui.', 'calendario'));
   } else if (ui.clinicTab === 'resumo') {
@@ -511,7 +510,7 @@ VIEWS.clinica = () => {
           <dt>Segmento</dt><dd>${segLabel(c.segment)}</dd><dt>Cidade/UF</dt><dd>${esc(c.city || '—')}${c.uf ? '/' + esc(c.uf) : ''}</dd>
           <dt>Contato</dt><dd>${esc(c.contact || '—')} ${c.phone ? '· ' + esc(c.phone) : ''}</dd>
           <dt>Responsável pelos fechamentos</dt><dd>${esc(c.humanResp || 'não definido')}</dd>
-          <dt>Faturamento base</dt><dd>${money(c.baseRevenue)}</dd><dt>Mídia/mês (da clínica)</dt><dd>${money(c.mediaBudget)}</dd>
+          <dt>Faturamento base</dt><dd>${money(c.baseRevenue)}</dd><dt>Mídia/mês (da empresa)</dt><dd>${money(c.mediaBudget)}</dd>
           <dt>Honorários</dt><dd>${money(c.price)}/mês</dd><dt>Implantação</dt><dd>${c.setupWaived ? 'Isenta — ' + esc(c.setupReason || 'motivo não informado') : money(c.setupFee)}</dd>
           <dt>Início</dt><dd>${fmtDate(c.startDate)}</dd><dt>Etapa</dt><dd>${stageLabel(c.stage)}</dd>
         </dl>${c.notes ? `<p class="hint">${esc(c.notes)}</p>` : ''}</section>
@@ -525,7 +524,7 @@ VIEWS.clinica = () => {
       <section class="card"><header><h3>Exclusividade territorial</h3></header>
         <p><b>Área proposta:</b> ${esc(c.territory || 'não informada')}</p>
         <p><b>Status:</b> ${{ nao_solicitada: 'Não solicitada', em_analise: 'Em análise (não prometer ainda)', aprovada: 'Aprovada formalmente', negada: 'Negada / renegociar' }[c.exclusivity] || '—'}</p>
-        ${conf.length ? `<div class="notice warn">Possível conflito com: ${conf.map((x) => `<a href="#/clinica/${x.id}">${esc(x.name)}</a>`).join(', ')} (mesmo segmento e cidade). Verificar e decidir manualmente.</div>` : '<p class="hint">Nenhum conflito encontrado com clínicas ativas do mesmo segmento e cidade.</p>'}
+        ${conf.length ? `<div class="notice warn">Possível conflito com: ${conf.map((x) => `<a href="#/clinica/${x.id}">${esc(x.name)}</a>`).join(', ')} (mesmo segmento e cidade). Verificar e decidir manualmente.</div>` : '<p class="hint">Nenhum conflito encontrado com empresas ativas do mesmo segmento e cidade.</p>'}
       </section>
       <section class="card"><header><h3>Próximas entregas</h3><button class="btn sm" data-act="clinicTab" data-t="tarefas">Ver todas</button></header>${(() => { const l = S.tasks.filter((t) => t.clinicId === c.id && t.status !== 'concluido').sort((a, b) => a.due.localeCompare(b.due)).slice(0, 6); return l.length ? `<ul class="tlist">${l.map((t) => taskRow(t, { day: true })).join('')}</ul>` : empty('Nenhuma entrega pendente.'); })()}</section>
     </div>`;
@@ -553,7 +552,7 @@ VIEWS.clinica = () => {
     body = `<section class="card"><ul class="log">${l.map(logItem).join('') || empty('Sem histórico.')}</ul></section>`;
   }
   view().innerHTML = `
-    <div class="ch"><a href="#/clinicas" class="back">← Clínicas</a>
+    <div class="ch"><a href="#/clinicas" class="back">← Empresas</a>
       <div class="ch-row"><div class="ch-title"><h2>${esc(c.name)}${demoBadge(c)}</h2><span class="muted">${[segLabel(c.segment), c.city, stageLabel(c.stage)].filter(Boolean).map(esc).join(' · ')}</span></div>
       <div class="ch-actions"><a class="btn primary" href="#/proposta/${c.id}">Gerar proposta</a><button class="btn" data-act="editClinic" data-id="${c.id}">Editar</button><button class="btn danger" data-act="delClinic" data-id="${c.id}">Excluir</button></div></div></div>
     <div class="tabs">${tabs.map(([k, l]) => `<button class="${ui.clinicTab === k ? 'on' : ''}" data-act="clinicTab" data-t="${k}">${l}</button>`).join('')}</div>
@@ -562,7 +561,7 @@ VIEWS.clinica = () => {
 const logItem = (x) => `<li><time>${new Date(x.at).toLocaleString('pt-BR', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</time><b>${esc(x.who)}</b> ${esc(x.what)}</li>`;
 function conflictsFor(c) {
   const norm = (s) => (s || '').trim().toLowerCase();
-  return S.clinics.filter((o) => o.id !== c.id && ['ativo', 'onboarding', 'negociacao'].includes(o.stage) && o.segment === c.segment && norm(o.city) && norm(o.city) === norm(c.city));
+  return S.clinics.filter((o) => o.id !== c.id && ['ativo', 'onboarding', 'negociacao'].includes(o.stage) && noAcc(segLabel(o.segment)) === noAcc(segLabel(c.segment)) && c.segment && norm(o.city) && norm(o.city) === norm(c.city));
 }
 
 // ---------- Tarefas ----------
@@ -589,7 +588,7 @@ VIEWS.tarefas = () => {
     <div class="filters">
       <input type="search" placeholder="Buscar tarefa" value="${esc(ui.taskQuery)}" data-act="tq" aria-label="Buscar tarefa">
       <select data-act="towner" aria-label="Responsável"><option value="">Responsável: todos</option>${optS(OWNERS, ui.taskOwner)}</select>
-      <select data-act="tclinic" aria-label="Clínica"><option value="">Clínica: todas</option>${journeyClinics().map((c) => `<option value="${c.id}"${c.id === ui.taskClinic ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+      <select data-act="tclinic" aria-label="Empresa"><option value="">Empresa: todas</option>${journeyClinics().map((c) => `<option value="${c.id}"${c.id === ui.taskClinic ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
       <select data-act="tstatus" aria-label="Status"><option value="">Status: todos</option>${opt(TASK_STATUS, ui.taskStatus)}</select>
       <button class="btn sm" data-act="newTask">+ Tarefa</button>
     </div>
@@ -633,7 +632,7 @@ VIEWS.calendario = () => {
 // ---------- Criativos ----------
 VIEWS.criativos = () => {
   const cl = journeyClinics();
-  if (!cl.length) { view().innerHTML = empty('Inicie a jornada de uma clínica para gerar os slots de criativos.'); return; }
+  if (!cl.length) { view().innerHTML = empty('Inicie a jornada de uma empresa para gerar os slots de criativos.'); return; }
   const c = clinicById(ui.crClinic) || cl[0]; ui.crClinic = c.id;
   const cur = Math.min(12, Math.max(1, currentMonth(c)));
   const m = ui.crMonth ? +ui.crMonth : cur;
@@ -641,7 +640,7 @@ VIEWS.criativos = () => {
   const used = list.filter((x) => x.status !== 'nao_necessario').length;
   view().innerHTML = `
     <div class="filters">
-      <select data-act="crClinic" aria-label="Clínica">${cl.map((x) => `<option value="${x.id}"${x.id === c.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+      <select data-act="crClinic" aria-label="Empresa">${cl.map((x) => `<option value="${x.id}"${x.id === c.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
       <select data-act="crMonth" aria-label="Mês">${MONTHS.map((x) => `<option value="${x.n}"${x.n === m ? ' selected' : ''}>Mês ${x.n}${x.n === cur ? ' (atual)' : ''}</option>`).join('')}</select>
     </div>
     <div class="notice">Até <b>${CREATIVES_PER_MONTH} criativos/mês</b> — é um teto, não obrigação. Marque “Não necessário” quando uma peça boa continuar rodando. Limite de revisões: ${S.settings.reviewLimit} por peça.</div>
@@ -649,7 +648,7 @@ VIEWS.criativos = () => {
     <div class="crgrid">${list.map((x) => `<article class="crc st-${x.status}">
       <header><b>#${x.slot}</b><select data-act="crf" data-id="${x.id}" data-f="type" aria-label="Tipo">${opt([['video', 'Vídeo curto'], ['imagem', 'Imagem']], x.type)}</select></header>
       <input data-act="crf" data-id="${x.id}" data-f="title" placeholder="Título / ideia" value="${esc(x.title)}" aria-label="Título">
-      <input data-act="crf" data-id="${x.id}" data-f="procedure" placeholder="Procedimento" value="${esc(x.procedure)}" aria-label="Procedimento">
+      <input data-act="crf" data-id="${x.id}" data-f="procedure" placeholder="Produto ou serviço" value="${esc(x.procedure)}" aria-label="Produto ou serviço">
       <select data-act="crf" data-id="${x.id}" data-f="status" aria-label="Status">${opt(CREATIVE_STATUS, x.status)}</select>
       <div class="cr-rev"><span>Revisões: <b>${x.reviews}</b>/${S.settings.reviewLimit}</span><button class="btn sm ghost" data-act="crRev" data-id="${x.id}">+1 revisão</button></div>
       <span class="linkrow"><input data-act="crf" data-id="${x.id}" data-f="link" placeholder="Link do arquivo (Drive)" value="${esc(x.link || '')}" aria-label="Link do arquivo">${x.link ? `<button class="btn sm" data-act="openLink" data-v="${esc(x.link)}">Abrir</button>` : ''}</span>
@@ -686,7 +685,7 @@ VIEWS.relatorio = () => {
         <h2><span class="r-badge">01</span>Foco do mês</h2><p>${esc(md.desc)}</p>
         <h2><span class="r-badge">02</span>Resultados do mês</h2>${metricsBlock(c, n)}
         <h2><span class="r-badge">03</span>O que entregamos</h2><ol>${done.map((t) => `<li><b>${esc(clientTitle(t.title))}</b>${t.evidence ? ` — ${esc(t.evidence)}` : ''}</li>`).join('') || '<li>—</li>'}</ol>
-        ${pend.length ? `<div class="r-alert"><b>PENDÊNCIAS</b><ul>${pend.map((t) => `<li>${esc(clientTitle(t.title))} <small>(${t.owner === 'Clínica' ? 'depende da clínica' : statusName(t.status)})</small></li>`).join('')}</ul></div>` : ''}
+        ${pend.length ? `<div class="r-alert"><b>PENDÊNCIAS</b><ul>${pend.map((t) => `<li>${esc(clientTitle(t.title))} <small>(${t.owner === 'Empresa' ? 'depende da empresa' : statusName(t.status)})</small></li>`).join('')}</ul></div>` : ''}
         <h2><span class="r-badge">04</span>Próximos passos</h2>
         ${next ? `<p><b>Mês ${n + 1}: ${esc(next.title)}</b></p><ol>${next.novo.map((t) => `<li>${esc(clientTitle(t.title))}</li>`).join('')}</ol>` : '<p>Plano do próximo ciclo e proposta de renovação.</p>'}
         <footer class="r-foot"><span><b>${esc(c.name).toUpperCase()}</b> · RELATÓRIO MENSAL</span><span>ROITY · MÉTODO MBCR</span></footer>
@@ -696,9 +695,9 @@ VIEWS.relatorio = () => {
 
 // ---------- Apresentar ao cliente (modo venda) ----------
 // títulos sem jargão interno para o cliente
-const clientTitle = (t) => t.replace(/\s*\((NÃO ativar[^)]*|revisão humana\/jurídica|com consentimento|referência: até 10 min|respeitando indicação clínica)\)/i, '').replace(' — registrar aprovação', '').replace('CRM operacional: todo lead com status, responsável e resultado', 'Organização de todos os contatos');
+const clientTitle = (t) => t.replace(/\s*\((NÃO ativar[^)]*|revisão humana\/jurídica|com consentimento|referência: até 10 min|respeitando a necessidade do cliente|respeitando indicação clínica)\)/i, '').replace(' — registrar aprovação', '').replace('CRM operacional: todo lead com status, responsável e resultado', 'Organização de todos os contatos');
 const PILLAR_DESC = {
-  M: 'Anúncios, ofertas e captação de novos pacientes.',
+  M: 'Anúncios, ofertas e captação de novos clientes.',
   B: 'Posicionamento, Instagram, conteúdo e criativos.',
   C: 'Atendimento, treinamento comercial e fechamento.',
   R: 'Follow-up, reativação, retorno e indicações.',
@@ -727,7 +726,7 @@ VIEWS.apresentar = () => {
     <section class="pres-hero">
       <img class="pres-logo" src="icons/logo-white.png" alt="ROITY"><div class="pres-wsub">Assessoria Empresarial · Método MBCR</div>
       <h1>${c ? `Plano de crescimento para<br><em>${esc(c.name)}</em>` : 'Seus próximos 12 meses<br><em>de crescimento</em>'}</h1>
-      <p>Nós assumimos o crescimento comercial da sua clínica com estratégia, processo e atendimento 24 horas.</p>
+      <p>Nós assumimos o crescimento comercial da sua empresa com estratégia, processo e atendimento 24 horas.</p>
       <div class="pres-pillars">${Object.values(PILLARS).map((p) => `<div style="--pc:${p.color}"><b>${p.name[0]}</b><span>${p.name}</span><small>${PILLAR_DESC[p.key]}</small></div>`).join('')}</div>
     </section>
     <section class="pres-sec">
@@ -745,7 +744,7 @@ VIEWS.apresentar = () => {
       <h2>Como funciona a parceria</h2>
       <ul class="pres-terms">
         <li><b>12 meses</b> de jornada, com o primeiro ciclo de 6 meses para implantação e avaliação.</li>
-        <li><b>Metas individuais</b> definidas no diagnóstico da sua clínica.</li>
+        <li><b>Metas individuais</b> definidas no diagnóstico da sua empresa.</li>
         <li><b>Você vê tudo:</b> reuniões quinzenais e relatório todo mês.</li>
         <li><b>Sua equipe fecha:</b> a 24AGÁ atende e qualifica; a confirmação e o fechamento são sempre humanos.</li>
       </ul>
@@ -783,15 +782,15 @@ function renderPresMonth() {
 // ---------- Proposta comercial Roity + 24AGÁ ----------
 // Não mostra o ciclo de 12 meses em detalhe (o método fica protegido).
 const SCOPE = [
-  ['Planejamento estratégico e gestão de marketing', ['Diagnóstico inicial da clínica, posicionamento e ofertas', 'Plano de ação mensal com metas definidas junto com você', 'Coordenação de todas as frentes em um só lugar']],
-  ['Gestão de tráfego pago (Meta Ads)', ['Criação, configuração e gestão das campanhas no Instagram e Facebook', 'Otimização contínua de público, criativos, oferta e orçamento', 'Acompanhamento do custo por contato e por paciente']],
-  ['Até 6 criativos por mês', ['Vídeos curtos e imagens para anúncios e perfil', 'Roteiros por procedimento e orientação de gravação', 'Edição dos vídeos e artes com a identidade da clínica (a clínica grava, a Roity roteiriza e edita)']],
+  ['Planejamento estratégico e gestão de marketing', ['Diagnóstico inicial da empresa, posicionamento e ofertas', 'Plano de ação mensal com metas definidas junto com você', 'Coordenação de todas as frentes em um só lugar']],
+  ['Gestão de tráfego pago (Meta Ads)', ['Criação, configuração e gestão das campanhas no Instagram e Facebook', 'Otimização contínua de público, criativos, oferta e orçamento', 'Acompanhamento do custo por contato e por cliente']],
+  ['Até 6 criativos por mês', ['Vídeos curtos e imagens para anúncios e perfil', 'Roteiros por produto ou serviço e orientação de gravação', 'Edição dos vídeos e artes com a identidade da empresa (a empresa grava, a Roity roteiriza e edita)']],
   ['Calendário editorial', ['Temas e datas de conteúdo do mês', 'Direcionamento do que postar e quando']],
   ['Atendimento 24 horas com a 24AGÁ', ['Implantação e operação dos fluxos de atendimento', 'Pré-atendimento, qualificação, follow-up, reativação e pós-atendimento', 'Encaminhamento para a sua equipe confirmar e fechar']],
-  ['Treinamento comercial', ['Treinamento da recepção e da equipe: abordagem, objeções e fechamento', 'Roteiros de conversa, mensagens prontas, materiais e modelos de proposta']],
-  ['Follow-up, reativação e retenção', ['Campanhas para recuperar quem não fechou', 'Reativação de pacientes antigos e lembretes de retorno', 'Sempre com consentimento e opção de sair']],
+  ['Treinamento comercial', ['Treinamento da equipe: abordagem, objeções e fechamento', 'Roteiros de conversa, mensagens prontas, materiais e modelos de proposta']],
+  ['Follow-up, reativação e retenção', ['Campanhas para recuperar quem não fechou', 'Reativação de clientes antigos e lembretes de retorno', 'Sempre com consentimento e opção de sair']],
   ['Duas reuniões por mês', ['1 hora cada, quinzenais, com pauta e ata', 'Estratégia e resultados + treinamento e conversão']],
-  ['Relatório mensal', ['Ações realizadas, investimento, contatos, agendamentos e pacientes', 'Comparação com o mês anterior e próximos passos']],
+  ['Relatório mensal', ['Ações realizadas, investimento, contatos, oportunidades e vendas', 'Comparação com o mês anterior e próximos passos']],
   ['Suporte', ['Orientação e suporte em horário comercial, pelo canal combinado']],
 ];
 const NOT_INCLUDED = ['Verba de anúncios (paga direto à plataforma)', 'Google Ads (disponível como plano adicional)', 'Filmagem presencial', 'Gestão ilimitada de postagens'];
@@ -826,11 +825,11 @@ function proposalDoc(c, p) {
         <div class="r-stats"><div class="hero"><span>MENSALIDADE</span><b>${money(t.price)}</b></div><div><span>INÍCIO PREVISTO</span><b>${fmtDate(p.startDate)}</b></div><div><span>VÁLIDA ATÉ</span><b>${fmtDate(p.validUntil)}</b></div></div>
 
         <h2><span class="r-badge">01</span>O que entendemos</h2>
-        <p>Na nossa reunião, você me contou que a prioridade da clínica é <b>${blank(p.objective, 'objetivo da clínica')}</b> e a principal dificuldade hoje é <b>${blank(p.difficulty, 'principal dificuldade')}</b>.</p>
-        <p>A Roity começa por <b>${blank(p.procedure, 'procedimento prioritário')}</b>, com foco em <b>${blank(p.recommendation, 'recomendação da Roity')}</b>.</p>
+        <p>Na nossa reunião, você me contou que a prioridade da empresa é <b>${blank(p.objective, 'objetivo da empresa')}</b> e a principal dificuldade hoje é <b>${blank(p.difficulty, 'principal dificuldade')}</b>.</p>
+        <p>A Roity começa por <b>${blank(p.procedure, 'produto ou serviço prioritário')}</b>, com foco em <b>${blank(p.recommendation, 'recomendação da Roity')}</b>.</p>
 
         <h2><span class="r-badge">02</span>O que está incluído</h2>
-        <p>A mensalidade reúne <b>estratégia, execução e tecnologia</b> em um só lugar. O método MBCR (Marketing, Branding, Conversão e Retenção) já está pronto e é aplicado mês a mês pela Roity na sua clínica.</p>
+        <p>A mensalidade reúne <b>estratégia, execução e tecnologia</b> em um só lugar. O método MBCR (Marketing, Branding, Conversão e Retenção) já está pronto e é aplicado mês a mês pela Roity na sua empresa.</p>
         <div class="p-high"><div><b>6</b><span>criativos por mês</span></div><div><b>2</b><span>reuniões por mês</span></div><div><b>24h</b><span>atendimento com a 24AGÁ</span></div><div><b>1</b><span>relatório por mês</span></div></div>
         <h3 class="p-sub">Escopo completo — todo mês</h3>
         <div class="p-scope">${SCOPE.map(([t, items], i) => `<div><small>${String(i + 1).padStart(2, '0')}</small><b>${t}</b><ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>
@@ -841,7 +840,7 @@ function proposalDoc(c, p) {
           <tr class="tot"><td>Mensalidade do pacote Roity</td><td>${money(t.price)}</td></tr></tbody></table>` : ''}
 
         <h2><span class="r-badge">03</span>Implantação da 24AGÁ</h2>
-        <p>Configuramos as informações da clínica, os serviços, as perguntas frequentes e as mensagens. Testamos o fluxo completo antes de ativar.</p>
+        <p>Configuramos as informações da empresa, os serviços, as perguntas frequentes e as mensagens. Testamos o fluxo completo antes de ativar.</p>
         <div class="p-split"><div><b>A 24AGÁ faz</b><span>Atende 24 horas, qualifica, faz follow-up e encaminha para a sua equipe.</span></div><div><b>Sua equipe faz</b><span>Confirma horários, fecha as vendas e registra os resultados.</span></div></div>
 
         <h2><span class="r-badge">04</span>Por que a Roity</h2>
@@ -862,7 +861,7 @@ function proposalDoc(c, p) {
           <div><small>MESES SEGUINTES</small><b>${money(t.next)}</b><span>Roity: ${money(t.roityN)}</span><span>Plataforma: ${mediaTxt}</span></div>
         </div>
         ${t.media == null ? '<p class="hint">Os totais acima não incluem a verba de anúncios, que será definida na reunião.</p>' : ''}
-        <p class="hint">A verba de anúncios é investida diretamente na plataforma (Meta), em nome da clínica, e não é receita da Roity.</p>
+        <p class="hint">A verba de anúncios é investida diretamente na plataforma (Meta), em nome da empresa, e não é receita da Roity.</p>
 
         <div class="p-valid">Se estiver de acordo com o escopo e investimento, confirme com a Roity para receber o contrato e combinar a reunião de implantação.<br><small>Proposta válida até ${fmtDate(p.validUntil)}.</small></div>
         <footer class="r-foot"><span><b>${esc(c.name).toUpperCase()}</b> · PROPOSTA COMERCIAL</span><span>ROITY + 24AGÁ</span></footer>
@@ -873,7 +872,7 @@ function propFileName(c, p) { return `Proposta Roity - ${c.name} - ${fmtDate(p.d
 
 VIEWS.proposta = () => {
   const c = clinicById(route.params[0]);
-  if (!c) { view().innerHTML = empty('Clínica não encontrada.'); return; }
+  if (!c) { view().innerHTML = empty('Empresa não encontrada.'); return; }
   c.proposals = c.proposals || [];
   const p = route.params[1] ? c.proposals.find((x) => x.id === route.params[1]) : null;
   if (!p) {
@@ -898,14 +897,14 @@ VIEWS.proposta = () => {
         <h3 class="full">Dados da proposta <small class="muted" id="propSaved">salvo automaticamente</small></h3>
         ${f('title', 'Nome do rascunho')}
         <label><span>Situação</span><select data-pf="status">${opt([['rascunho', 'Rascunho'], ['enviada', 'Enviada'], ['aceita', 'Aceita']], p.status)}</select></label>
-        ${f('responsible', 'Responsável na clínica')}
+        ${f('responsible', 'Responsável na empresa')}
         ${f('date', 'Data', 'date')}
         ${f('validUntil', 'Validade', 'date')}
         ${f('startDate', 'Início previsto', 'date')}
-        ${ta('objective', 'Objetivo da clínica (prioridade)', 'Ex.: aumentar pacientes de harmonização facial')}
+        ${ta('objective', 'Objetivo da empresa (prioridade)', 'Ex.: aumentar as vendas do serviço principal')}
         ${ta('difficulty', 'Principal dificuldade', 'Ex.: muitos contatos e poucos fechamentos')}
-        ${ta('procedure', 'Procedimento prioritário', 'Ex.: lentes de contato dental')}
-        ${ta('recommendation', 'Recomendação da Roity (foco)', 'Ex.: campanhas para avaliação e treinamento da recepção')}
+        ${ta('procedure', 'Produto ou serviço prioritário', 'Ex.: plano mensal, linha premium ou serviço principal')}
+        ${ta('recommendation', 'Recomendação da Roity (foco)', 'Ex.: campanhas para gerar orçamentos e treinamento da equipe')}
         ${f('media', 'Verba de anúncios/mês (R$) — vazio = definir na reunião', 'number', 'inputmode="decimal" min="0"')}
         ${f('price', 'Mensalidade (R$)', 'number', 'inputmode="decimal" min="0"')}
         ${f('setupFee', 'Implantação (R$)', 'number', 'inputmode="decimal" min="0"')}
@@ -940,16 +939,16 @@ VIEWS.financeiro = () => {
   const cap = capacity(); const hours = Object.values(cap.people).reduce((a, p) => a + p.need, 0);
   view().innerHTML = `
     <div class="kpis">
-      <div class="kpi"><span>Receita mensal (MRR)</span><b>${money(mrr)}</b><em>${pl(act.length, 'clínica ativa ou em onboarding', 'clínicas ativas ou em onboarding')}</em></div>
+      <div class="kpi"><span>Receita mensal (MRR)</span><b>${money(mrr)}</b><em>${pl(act.length, 'empresa ativa ou em onboarding', 'empresas ativas ou em onboarding')}</em></div>
       <div class="kpi"><span>Projeção em 12 meses</span><b>${money(mrr * 12)}</b><em>Antes de custos e impostos</em></div>
-      <div class="kpi"><span>Meta mensal</span><b>${money(S.settings.goalClinics * 2500)}</b><em>${S.settings.goalClinics} clínicas × R$ 2.500</em></div>
+      <div class="kpi"><span>Meta mensal</span><b>${money(S.settings.goalClinics * 2500)}</b><em>${S.settings.goalClinics} empresas × R$ 2.500</em></div>
       <div class="kpi"><span>Implantações</span><b>${money(setup)}</b><em>Contratadas, sem isenção</em></div>
       <div class="kpi"><span>Receita por hora</span><b>${hours ? money(mrr / hours) : 'não informado'}</b><em>${hours.toFixed(0)}h/mês de trabalho estimadas</em></div>
     </div>
-    <div class="notice">Verba de mídia é dinheiro da clínica pago à plataforma — <b>não</b> entra no faturamento da Roity.</div>
-    <section class="card"><header><h3>Contratos</h3></header><div class="tscroll"><table class="tbl rtbl"><thead><tr><th>Clínica</th><th>Etapa</th><th>Honorários</th><th>Implantação</th><th>Pagamento</th><th>Mídia (clínica)</th></tr></thead><tbody>
-      ${S.clinics.filter((c) => !['lead', 'encerrado'].includes(c.stage) || c.journey).map((c) => `<tr><td data-l="Clínica"><a href="#/clinica/${c.id}">${esc(c.name)}</a>${demoBadge(c)}</td><td data-l="Etapa">${stageLabel(c.stage)}</td><td data-l="Honorários">${money(c.price)}</td><td data-l="Implantação">${c.setupWaived ? 'Isenta' : money(c.setupFee)}</td>
-        <td data-l="Pagamento"><select data-act="pay" data-id="${c.id}" aria-label="Pagamento">${opt([['em_dia', 'Em dia'], ['pendente', 'Pendente'], ['atrasado', 'Atrasado'], ['na', 'Não se aplica']], c.payment)}</select></td><td data-l="Mídia (clínica)">${money(c.mediaBudget)}</td></tr>`).join('')}
+    <div class="notice">Verba de mídia é dinheiro da empresa pago à plataforma — <b>não</b> entra no faturamento da Roity.</div>
+    <section class="card"><header><h3>Contratos</h3></header><div class="tscroll"><table class="tbl rtbl"><thead><tr><th>Empresa</th><th>Etapa</th><th>Honorários</th><th>Implantação</th><th>Pagamento</th><th>Mídia (empresa)</th></tr></thead><tbody>
+      ${S.clinics.filter((c) => !['lead', 'encerrado'].includes(c.stage) || c.journey).map((c) => `<tr><td data-l="Empresa"><a href="#/clinica/${c.id}">${esc(c.name)}</a>${demoBadge(c)}</td><td data-l="Etapa">${stageLabel(c.stage)}</td><td data-l="Honorários">${money(c.price)}</td><td data-l="Implantação">${c.setupWaived ? 'Isenta' : money(c.setupFee)}</td>
+        <td data-l="Pagamento"><select data-act="pay" data-id="${c.id}" aria-label="Pagamento">${opt([['em_dia', 'Em dia'], ['pendente', 'Pendente'], ['atrasado', 'Atrasado'], ['na', 'Não se aplica']], c.payment)}</select></td><td data-l="Mídia (empresa)">${money(c.mediaBudget)}</td></tr>`).join('')}
     </tbody></table></div><p class="hint">Contas a receber, recebimentos e custos detalhados ficam para a Fase 2.</p></section>`;
 };
 
@@ -966,7 +965,7 @@ VIEWS.config = () => {
       </section>
       <section class="card"><header><h3>Meu dia, metas e capacidade</h3></header>
         <form class="mform" data-form="settings">
-          <label><span>Meta de clínicas ativas</span><input type="number" name="goalClinics" value="${st.goalClinics}"></label>
+          <label><span>Meta de empresas ativas</span><input type="number" name="goalClinics" value="${st.goalClinics}"></label>
           <label><span>Operação — início</span><input type="time" name="opS" value="${st.schedule.op[0]}"></label>
           <label><span>Operação — fim</span><input type="time" name="opE" value="${st.schedule.op[1]}"></label>
           <label><span>Prospecção — início</span><input type="time" name="prS" value="${st.schedule.pr[0]}"></label>
@@ -986,7 +985,7 @@ VIEWS.config = () => {
         <p>${Sync.enabled() ? 'Seus dados ficam neste aparelho e na nuvem (sincronizados).' : 'Seus dados ficam salvos <b>neste aparelho</b>.'} (${(used / 1024).toFixed(0)} KB). Último backup: <b>${S.settings.lastBackup ? fmtDate(S.settings.lastBackup) : 'nunca'}</b>. Faça backup de vez em quando e para passar dados entre celular e computador.</p>
         <div class="btns"><button class="btn primary" data-act="exportJSON">Baixar backup (.json)</button>
         <label class="btn">Restaurar backup<input type="file" accept="application/json,.json" data-act="importJSON" hidden></label></div>
-        <div class="btns"><button class="btn sm" data-act="csv" data-k="clinics">CSV clínicas</button><button class="btn sm" data-act="csv" data-k="tasks">CSV tarefas</button></div>
+        <div class="btns"><button class="btn sm" data-act="csv" data-k="clinics">CSV empresas</button><button class="btn sm" data-act="csv" data-k="tasks">CSV tarefas</button></div>
       </section>
       <section class="card full sync-card"><header><h3>☁ Sincronizar celular e computador</h3></header>
         ${Sync.enabled() ? `<p>Status: <b id="syncState">…</b></p>
@@ -1012,9 +1011,9 @@ VIEWS.config = () => {
         ${pinSet() ? `<p><b>✓ Código ativo neste aparelho.</b></p><button class="btn danger" data-act="pinRemove">Tirar o código</button>`
           : `<form class="addrow" data-form="pin"><input type="password" inputmode="numeric" name="pin" minlength="4" maxlength="8" placeholder="4 a 8 números" autocomplete="off" required aria-label="Novo código"><button class="btn primary">Ativar código</button></form>`}
         <p class="hint">Não é login de servidor: protege o acesso ao app neste aparelho.</p></section>
-      <section class="card"><header><h3>Rotinas das clínicas</h3></header>
-        <p>Aplica o ciclo de campanha e conteúdo e as rotinas de segunda nas clínicas que já têm jornada, só daqui para frente.</p>
-        <button class="btn" data-act="refreshAll">Atualizar rotinas de todas as clínicas</button></section>
+      <section class="card"><header><h3>Rotinas das empresas</h3></header>
+        <p>Aplica o ciclo de campanha e conteúdo e as rotinas de segunda nas empresas que já têm jornada, só daqui para frente.</p>
+        <button class="btn" data-act="refreshAll">Atualizar rotinas de todas as empresas</button></section>
       <section class="card"><header><h3>Dados</h3></header>
         <div class="btns"><button class="btn" data-act="clearDemo">Remover dados DEMO</button><button class="btn" data-act="addDemo">Recriar dados DEMO</button><button class="btn danger" data-act="wipe">Apagar tudo</button></div>
         <p class="hint">Versão 1.0 · funciona offline · instale pela opção “Adicionar à Tela de Início”.</p></section>
@@ -1072,7 +1071,7 @@ function renderPanel() {
       ${c ? `<h4>Criativos do mês</h4><p>${crs.filter((x) => ['em_uso', 'aprovado'].includes(x.status)).length} aprovados/em uso · ${crs.filter((x) => x.status === 'nao_necessario').length} não necessários · ${crs.filter((x) => !['em_uso', 'aprovado', 'nao_necessario'].includes(x.status)).length} em produção
         <button class="btn sm" data-act="goCr" data-c="${c.id}" data-n="${p.n}">Abrir criativos</button></p>` : ''}
       <h4>Saídas verificáveis</h4><ul class="plain">${md.outputs.map((o) => `<li>◆ ${esc(o)}</li>`).join('')}</ul>
-      ${c ? `<div class="btns"><button class="btn" data-act="newTask" data-c="${c.id}" data-n="${p.n}">+ Tarefa neste mês</button><a class="btn" href="#/relatorio/${c.id}/${p.n}">Relatório do mês</a></div>` : '<p class="hint">Este é o modelo. Cada clínica recebe uma cópia própria ao iniciar a jornada.</p>'}`;
+      ${c ? `<div class="btns"><button class="btn" data-act="newTask" data-c="${c.id}" data-n="${p.n}">+ Tarefa neste mês</button><a class="btn" href="#/relatorio/${c.id}/${p.n}">Relatório do mês</a></div>` : '<p class="hint">Este é o modelo. Cada empresa recebe uma cópia própria ao iniciar a jornada.</p>'}`;
   }
 }
 
@@ -1080,12 +1079,12 @@ function renderPanel() {
 function modal(html) { const d = $('#modal'); $('#modalBody').innerHTML = html; d.showModal(); setTimeout(() => { const f = $('#modalBody input,#modalBody select'); f && f.focus(); }, 30); }
 function closeModal() { $('#modal').close(); }
 function clinicForm(c) {
-  const isNew = !c; c = c || { segment: 'estetica', price: 2500, setupFee: 1500, mediaBudget: 3000, stage: 'onboarding', payment: 'em_dia', exclusivity: 'nao_solicitada', guarantee: 'em_definicao', startDate: todayStr() };
+  const isNew = !c; c = c || { segment: '', price: 2500, setupFee: 1500, mediaBudget: 3000, stage: 'onboarding', payment: 'em_dia', exclusivity: 'nao_solicitada', guarantee: 'em_definicao', startDate: todayStr() };
   modal(`<form data-form="clinic" data-id="${c.id || ''}" class="mform">
-    <h2>${isNew ? 'Nova clínica' : 'Editar clínica'}</h2>
-    <fieldset><legend>Clínica</legend>
+    <h2>${isNew ? 'Nova empresa' : 'Editar empresa'}</h2>
+    <fieldset><legend>Empresa</legend>
       <label class="full"><span>Nome fantasia *</span><input name="name" required value="${esc(c.name || '')}"></label>
-      <label><span>Segmento</span><select name="segment">${opt([['estetica', 'Estética'], ['odontologia', 'Odontologia']], c.segment)}</select></label>
+      <label><span>Segmento</span>${segInput(c.segment)}</label>
       <label><span>Etapa</span><select name="stage">${opt(STAGES, c.stage)}</select></label>
       <label><span>Cidade</span><input name="city" value="${esc(c.city || '')}"></label>
       <label><span>UF</span><input name="uf" maxlength="2" value="${esc(c.uf || '')}"></label>
@@ -1097,10 +1096,10 @@ function clinicForm(c) {
       <label><span>Início da jornada</span><input type="date" name="startDate" value="${c.startDate || todayStr()}"></label>
       <label><span>Honorários/mês (R$)</span><input type="number" name="price" value="${c.price ?? ''}"></label>
       <label><span>Faturamento base (R$)</span><input type="number" name="baseRevenue" value="${c.baseRevenue ?? ''}" placeholder="não informado"></label>
-      <label><span>Mídia/mês da clínica (R$)</span><input type="number" name="mediaBudget" value="${c.mediaBudget ?? ''}"></label>
+      <label><span>Mídia/mês da empresa (R$)</span><input type="number" name="mediaBudget" value="${c.mediaBudget ?? ''}"></label>
       <label><span>Implantação (R$)</span><input type="number" name="setupFee" value="${c.setupFee ?? ''}"></label>
       <label class="chkl"><input type="checkbox" name="setupWaived" ${c.setupWaived ? 'checked' : ''}> Implantação isenta</label>
-      <label class="chkl full"><input type="checkbox" name="weekends" ${c.weekends ? 'checked' : ''}> A clínica trabalha também aos fins de semana (opcional)</label>
+      <label class="chkl full"><input type="checkbox" name="weekends" ${c.weekends ? 'checked' : ''}> A empresa trabalha também aos fins de semana (opcional)</label>
       <label class="full"><span>Motivo da isenção</span><input name="setupReason" value="${esc(c.setupReason || '')}"></label>
       <label><span>Dia de vencimento</span><input type="number" min="1" max="28" name="dueDay" value="${c.dueDay ?? ''}" placeholder="dia do início"></label>
       <label><span>Pagamento</span><select name="payment">${opt([['em_dia', 'Em dia'], ['pendente', 'Pendente'], ['atrasado', 'Atrasado'], ['na', 'Não se aplica']], c.payment)}</select></label>
@@ -1118,11 +1117,11 @@ function clinicForm(c) {
 }
 function taskForm(clinicId, month) {
   const cl = journeyClinics();
-  if (!cl.length) { toast('Inicie a jornada de uma clínica primeiro'); return; }
+  if (!cl.length) { toast('Inicie a jornada de uma empresa primeiro'); return; }
   const c = clinicById(clinicId) || cl[0];
   modal(`<form data-form="task" class="mform"><h2>Nova tarefa</h2>
     <label class="full"><span>Título *</span><input name="title" required></label>
-    <label><span>Clínica</span><select name="clinicId">${cl.map((x) => `<option value="${x.id}"${x.id === c.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+    <label><span>Empresa</span><select name="clinicId">${cl.map((x) => `<option value="${x.id}"${x.id === c.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
     <label><span>Mês da jornada</span><select name="month">${MONTHS.map((m) => `<option value="${m.n}"${m.n === (month || Math.min(12, Math.max(1, currentMonth(c)))) ? ' selected' : ''}>Mês ${m.n}</option>`).join('')}</select></label>
     <label><span>Pilar</span><select name="pillar">${opt(Object.values(PILLARS).map((x) => [x.key, x.name]), 'M')}</select></label>
     <label><span>Responsável</span><select name="owner">${optS(OWNERS, S.me)}</select></label>
@@ -1168,18 +1167,18 @@ function openSearch() {
 function closeSearch() { $('#search').hidden = true; }
 function renderSearch(q) {
   const box = $('#searchResults'); q = q.trim().toLowerCase();
-  if (q.length < 2) { box.innerHTML = `<p class="hint s-hint">Digite o nome de uma clínica, tarefa ou proposta.</p>`; return; }
+  if (q.length < 2) { box.innerHTML = `<p class="hint s-hint">Digite o nome de uma empresa, tarefa ou proposta.</p>`; return; }
   const has = (v) => (v || '').toLowerCase().includes(q);
   const cl = S.clinics.filter((c) => has(c.name) || has(c.city) || has(c.contact)).slice(0, 5);
   const tk = S.tasks.filter((t) => has(t.title) && clinicById(t.clinicId)).sort((a, b) => (a.status === 'concluido') - (b.status === 'concluido') || a.due.localeCompare(b.due)).slice(0, 8);
   const pr = []; S.clinics.forEach((c) => (c.proposals || []).forEach((p) => { if (has(p.title) || has(c.name) && q.length > 2 || has(p.procedure) || has(p.objective)) pr.push([c, p]); }));
   const sec = (t, items) => items.length ? `<h5>${t}</h5>${items.join('')}` : '';
-  const html = sec('Clínicas', cl.map((c) => `<a class="s-item" href="#/clinica/${c.id}" data-s="1">${icon('clinicas')}<span><b>${esc(c.name)}</b><small>${esc([segLabel(c.segment), c.city, stageLabel(c.stage)].filter(Boolean).join(' · '))}</small></span></a>`))
+  const html = sec('Empresas', cl.map((c) => `<a class="s-item" href="#/clinica/${c.id}" data-s="1">${icon('clinicas')}<span><b>${esc(c.name)}</b><small>${esc([segLabel(c.segment), c.city, stageLabel(c.stage)].filter(Boolean).join(' · '))}</small></span></a>`))
     + sec('Tarefas', tk.map((t) => { const s2 = taskStatusLabel(t); return `<button class="s-item" data-act="task" data-id="${t.id}" data-s="1">${icon('tarefas')}<span><b>${esc(t.title)}</b><small>${esc(clinicById(t.clinicId).name)}${dayOf(t) != null ? ` · Mês ${t.month} · Dia ${dayOf(t)}` : ' · ' + fmtShort(t.due)} · ${s2.l}</small></span></button>`; }))
     + sec('Propostas', pr.slice(0, 5).map(([c, p]) => `<a class="s-item" href="#/proposta/${c.id}/${p.id}" data-s="1">${icon('financeiro')}<span><b>${esc(p.title || 'Proposta')} — ${esc(c.name)}</b><small>${fmtDate(p.date)} · ${{ enviada: 'Enviada', aceita: 'Aceita' }[p.status] || 'Rascunho'}</small></span></a>`));
   box.innerHTML = html || `<p class="hint s-hint">Nada encontrado para “${esc(q)}”.</p>`;
 }
-function afterStart() { const n = migrateRoutines(); if (n) { toast(`Rotinas atualizadas em ${pl(n, 'clínica', 'clínicas')}`); const y = $('.main').scrollTop; render(); $('.main').scrollTop = y; } }
+function afterStart() { const n = migrateRoutines(); if (n) { toast(`Rotinas atualizadas em ${pl(n, 'empresa', 'empresas')}`); const y = $('.main').scrollTop; render(); $('.main').scrollTop = y; } }
 function isDark() { const t = S.settings.theme; return t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); }
 function applyTheme() {
   const t = S.settings.theme; const root = document.documentElement;
@@ -1200,7 +1199,7 @@ document.addEventListener('click', (e) => {
     clinicTab: () => { ui.clinicTab = d.t; render(); },
     newClinic: () => clinicForm(),
     editClinic: () => clinicForm(clinicById(d.id)),
-    delClinic: () => { const c = clinicById(d.id); if (confirm(`Excluir “${c.name}” e todas as tarefas, criativos e métricas dela? Não dá para desfazer.`)) { deleteClinic(d.id); log(`Excluiu a clínica ${c.name}`); if ($('#modal').open) closeModal(); if (ui.mapClinic === d.id) ui.mapClinic = null; save(); toast('Clínica excluída'); if (location.hash === '#/clinicas') render(); else go('#/clinicas'); } },
+    delClinic: () => { const c = clinicById(d.id); if (confirm(`Excluir “${c.name}” e todas as tarefas, criativos e métricas dela? Não dá para desfazer.`)) { deleteClinic(d.id); log(`Excluiu a empresa ${c.name}`); if ($('#modal').open) closeModal(); if (ui.mapClinic === d.id) ui.mapClinic = null; save(); toast('Empresa excluída'); if (location.hash === '#/clinicas') render(); else go('#/clinicas'); } },
     startJourney: () => { const c = clinicById(d.id); startJourney(c); if (c.stage !== 'ativo') c.stage = 'onboarding'; save(); render(); toast('Jornada criada: 12 meses de tarefas'); },
     openMap: () => { ui.mapClinic = d.id; ui.mapMode = 'mapa'; },
     closeModal: () => closeModal(),
@@ -1282,7 +1281,7 @@ document.addEventListener('click', (e) => {
     leadNew: () => leadForm(),
     leadContact: () => leadContactForm(clinicById(d.id)),
     refreshOne: () => { const c = clinicById(d.id); if (!confirm(`Atualizar as rotinas de ${c.name}?\n\nEntram o ciclo de campanha e conteúdo e as rotinas de segunda, a partir de hoje. O que já foi feito e as reuniões não mudam.`)) return; const n = refreshRoutines(c); saveNow(); render(); toast(`${n} tarefas de rotina atualizadas`); },
-    refreshAll: () => { const list = journeyClinics(); if (!list.length) return toast('Nenhuma clínica com jornada'); if (!confirm(`Atualizar as rotinas de ${pl(list.length, 'clínica', 'clínicas')}?\n\nSó daqui para frente: o que já foi feito e as reuniões não mudam.`)) return; let n = 0; list.forEach((c) => (n += refreshRoutines(c))); saveNow(); render(); toast(`${n} tarefas de rotina atualizadas`); },
+    refreshAll: () => { const list = journeyClinics(); if (!list.length) return toast('Nenhuma empresa com jornada'); if (!confirm(`Atualizar as rotinas de ${pl(list.length, 'empresa', 'empresas')}?\n\nSó daqui para frente: o que já foi feito e as reuniões não mudam.`)) return; let n = 0; list.forEach((c) => (n += refreshRoutines(c))); saveNow(); render(); toast(`${n} tarefas de rotina atualizadas`); },
     insertAgenda: () => { const t = taskById(ui.panel.id); setTask(t, 'notes', agendaFor(t.title)); rerender(); },
     propTab: () => { ui.propTab = d.t; $('.prop-wrap').className = 'prop-wrap tab-' + d.t; $$('.prop-tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.t === d.t)); },
     propPrint: () => { const c = clinicById(d.c); const p = c.proposals.find((x) => x.id === d.id); const old = document.title; document.title = propFileName(c, p); const back = () => { document.title = old; removeEventListener('afterprint', back); }; addEventListener('afterprint', back); log(`Gerou PDF da proposta de ${c.name}`, c.id); save(); window.print(); setTimeout(back, 3000); },
@@ -1294,10 +1293,10 @@ document.addEventListener('click', (e) => {
     theme: () => { S.settings.theme = d.t; applyTheme(); save(); render(); },
     exportJSON: () => { S.settings.lastBackup = todayStr(); saveNow(); download(`roity-mbcr-backup-${todayStr()}.json`, JSON.stringify(S, null, 1), 'application/json'); toast('Backup baixado. Guarde no iCloud ou Drive.'); if (route.name === 'visao' || route.name === 'config') setTimeout(render, 300); },
     csv: () => {
-      if (d.k === 'clinics') download('clinicas.csv', toCSV(S.clinics, ['name', 'segment', 'city', 'uf', 'stage', 'price', 'setupFee', 'setupWaived', 'mediaBudget', 'baseRevenue', 'startDate', 'payment', 'exclusivity', 'territory', 'demo']), 'text/csv');
+      if (d.k === 'clinics') download('empresas.csv', toCSV(S.clinics, ['name', 'segment', 'city', 'uf', 'stage', 'price', 'setupFee', 'setupWaived', 'mediaBudget', 'baseRevenue', 'startDate', 'payment', 'exclusivity', 'territory', 'demo']), 'text/csv');
       if (d.k === 'tasks') download('tarefas.csv', toCSV(S.tasks.map((t) => ({ ...t, clinica: clinicById(t.clinicId)?.name, statusLabel: statusName(t.status) })), ['clinica', 'month', 'kind', 'pillar', 'title', 'owner', 'due', 'statusLabel', 'doneAt', 'evidence']), 'text/csv');
     },
-    clearDemo: () => { const ds = S.clinics.filter((c) => c.demo); if (!ds.length) return toast('Não há dados DEMO'); if (confirm(`Apagar ${pl(ds.length, 'clínica', 'clínicas')} DEMO e todas as tarefas delas? Suas clínicas reais não são afetadas.`)) { ds.forEach((c) => deleteClinic(c.id)); if (ds.some((c) => c.id === ui.mapClinic)) ui.mapClinic = null; log('Removeu dados DEMO'); saveNow(); render(); toast('Clínicas DEMO apagadas'); } },
+    clearDemo: () => { const ds = S.clinics.filter((c) => c.demo); if (!ds.length) return toast('Não há dados DEMO'); if (confirm(`Apagar ${pl(ds.length, 'empresa', 'empresas')} DEMO e todas as tarefas delas? Suas empresas reais não são afetadas.`)) { ds.forEach((c) => deleteClinic(c.id)); if (ds.some((c) => c.id === ui.mapClinic)) ui.mapClinic = null; log('Removeu dados DEMO'); saveNow(); render(); toast('Empresas DEMO apagadas'); } },
     addDemo: () => { seedDemo(); save(); render(); toast('Dados DEMO criados'); },
     wipe: () => { if (confirm('Apagar TODOS os dados deste aparelho? Faça backup antes.') && confirm('Tem certeza? Não dá para desfazer.')) { const me = S.me; S = defaultState(); S.me = me; saveNow(); render(); toast('Tudo apagado'); } },
     print: () => window.print(),
@@ -1339,8 +1338,8 @@ document.addEventListener('change', (e) => {
     importJSON: () => {
       const f = el.files[0]; if (!f) return; const r = new FileReader();
       r.onload = () => { try { const data = JSON.parse(r.result); if (!data.clinics || !data.tasks) throw new Error('arquivo não parece um backup do app');
-        if (!confirm(`Restaurar backup com ${pl(data.clinics.length, 'clínica', 'clínicas')}? Os dados atuais deste aparelho serão substituídos.`)) return;
-        S = Object.assign(defaultState(), data, { settings: Object.assign(defaultState().settings, data.settings) }); log('Restaurou backup'); saveNow(); applyTheme(); render(); toast('Backup restaurado'); } catch (err) { alert('Não foi possível restaurar: ' + err.message); } };
+        if (!confirm(`Restaurar backup com ${pl(data.clinics.length, 'empresa', 'empresas')}? Os dados atuais deste aparelho serão substituídos.`)) return;
+        S = Object.assign(defaultState(), migrateTerms(data), { settings: Object.assign(defaultState().settings, data.settings) }); log('Restaurou backup'); saveNow(); applyTheme(); render(); toast('Backup restaurado'); } catch (err) { alert('Não foi possível restaurar: ' + err.message); } };
       r.readAsText(f);
     },
     bsel: () => {},
@@ -1389,16 +1388,16 @@ document.addEventListener('submit', (e) => {
     const isNew = !f.dataset.id;
     const c = isNew ? { id: uid(), createdAt: new Date().toISOString() } : clinicById(f.dataset.id);
     const oldStart = c.startDate;
-    Object.assign(c, { name: g('name'), segment: g('segment'), stage: g('stage'), city: g('city'), uf: g('uf').toUpperCase(), contact: g('contact'), phone: g('phone'), humanResp: g('humanResp'),
+    Object.assign(c, { name: g('name'), segment: segKey(g('segment')), stage: g('stage'), city: g('city'), uf: g('uf').toUpperCase(), contact: g('contact'), phone: g('phone'), humanResp: g('humanResp'),
       startDate: g('startDate') || todayStr(), price: n('price'), baseRevenue: n('baseRevenue'), mediaBudget: n('mediaBudget'), setupFee: n('setupFee'), setupWaived: fd.get('setupWaived') === 'on', setupReason: g('setupReason'), weekends: fd.get('weekends') === 'on', dueDay: n('dueDay'),
       payment: g('payment'), territory: g('territory'), exclusivity: g('exclusivity'), guarantee: g('guarantee'), goal: g('goal'), notes: g('notes') });
     if (c.setupWaived && !c.setupReason) { alert('Informe o motivo da isenção da implantação.'); return; }
     const conf = conflictsFor(c);
     if (conf.length && c.exclusivity !== 'nao_solicitada' && !confirm(`Possível conflito de exclusividade com: ${conf.map((x) => x.name).join(', ')} (mesmo segmento e cidade).\n\nSalvar assim mesmo? A exclusividade ficará “em análise” até decisão manual.`)) return;
     if (conf.length && c.exclusivity === 'aprovada') c.exclusivity = 'em_analise';
-    if (isNew) { S.clinics.push(c); log(`Cadastrou a clínica ${c.name}`, c.id); if (fd.get('start') === 'on') startJourney(c); }
-    else { if (c.journey && !c.weekends) realignWeekends(c); log(`Editou dados da clínica ${c.name}`, c.id); if (c.journey && oldStart !== c.startDate) alert('A data de início mudou. As tarefas já geradas mantêm os prazos originais (ajuste-as individualmente se precisar).'); }
-    closeModal(); save(); go('#/clinica/' + c.id); ui.clinicTab = 'hoje'; render(); toast(isNew ? 'Clínica cadastrada' : 'Clínica atualizada');
+    if (isNew) { S.clinics.push(c); log(`Cadastrou a empresa ${c.name}`, c.id); if (fd.get('start') === 'on') startJourney(c); }
+    else { if (c.journey && !c.weekends) realignWeekends(c); log(`Editou dados da empresa ${c.name}`, c.id); if (c.journey && oldStart !== c.startDate) alert('A data de início mudou. As tarefas já geradas mantêm os prazos originais (ajuste-as individualmente se precisar).'); }
+    closeModal(); save(); go('#/clinica/' + c.id); ui.clinicTab = 'hoje'; render(); toast(isNew ? 'Empresa cadastrada' : 'Empresa atualizada');
   } else if (kind === 'task') {
     const t = { id: uid(), clinicId: g('clinicId'), month: +g('month'), kind: g('kind'), pillar: g('pillar'), title: g('title'), owner: g('owner'), due: g('due') || todayStr(), priority: 'media', status: 'a_fazer', checklist: [], meeting: fd.get('meeting') === 'on', hours: 1, evidence: '', notes: '', doneAt: null, custom: true, history: [{ at: new Date().toISOString(), who: S.me, what: 'Criada manualmente' }] };
     S.tasks.push(t); log(`Criou tarefa “${t.title}”`, t.clinicId); closeModal(); rerender(); openPanel({ type: 'task', id: t.id });
@@ -1419,7 +1418,7 @@ document.addEventListener('submit', (e) => {
   } else if (kind === 'script') {
     S.settings.script = g('script'); save(); toast('Roteiro salvo');
   } else if (kind === 'leadNew') {
-    const c = { id: uid(), createdAt: new Date().toISOString(), name: g('name'), phone: fmtPhone(normPhone('', g('phone'))) || g('phone'), contact: g('contact'), city: g('city'), uf: '', segment: g('segment'), stage: 'lead',
+    const c = { id: uid(), createdAt: new Date().toISOString(), name: g('name'), phone: fmtPhone(normPhone('', g('phone'))) || g('phone'), contact: g('contact'), city: g('city'), uf: '', segment: segKey(g('segment')), stage: 'lead',
       price: 2500, setupFee: 1500, setupWaived: false, mediaBudget: null, startDate: todayStr(), payment: 'na', exclusivity: 'nao_solicitada', guarantee: 'em_definicao', nextAction: g('nextAction'), nextDate: g('nextDate') || todayStr(), leadLog: [] };
     S.clinics.push(c); log(`Novo lead: ${c.name}`, c.id); closeModal(); saveNow(); rerender(); toast('Lead salvo');
   } else if (kind === 'leadContact') {
@@ -1476,10 +1475,10 @@ function boot() {
   initStore(); if (fillAgendas()) saveNow(); if (S.daily) { const lim = addDays(todayStr(), -120); Object.keys(S.daily).forEach((k) => { if (k < lim) delete S.daily[k]; }); } applyTheme();
   $('#nav').innerHTML = NAV.map(([k, l]) => `<a href="#/${k}" data-nav="${k}" title="${l}">${icon(k)}<span>${l}</span></a>`).join('');
   const bottom = ['visao', 'mapa', 'clinicas', 'tarefas'];
-  const short = { visao: 'Início', mapa: 'Mapa', clinicas: 'Clínicas', tarefas: 'Tarefas' };
+  const short = { visao: 'Início', mapa: 'Mapa', clinicas: 'Empresas', tarefas: 'Tarefas' };
   $('#bottomNav').innerHTML = bottom.map((k) => `<a href="#/${k}" data-nav="${k}">${icon(k)}<span>${short[k]}</span></a>`).join('') + `<a href="#" data-act="more">${icon('mais')}<span>Mais</span></a>`;
   $('#moreSheet').innerHTML = NAV.filter((n) => !bottom.includes(n[0])).map(([k, l]) => `<a href="#/${k}" data-nav="${k}">${icon(k)}<span>${l}</span></a>`).join('');
-  $('#quickAdd').innerHTML = `${icon('plus')}<span>Clínica</span>`;
+  $('#quickAdd').innerHTML = `${icon('plus')}<span>Empresa</span>`;
   $('#moreSheet').addEventListener('click', () => ($('#moreSheet').hidden = true));
   $('#panelClose').addEventListener('click', closePanel);
   $('#scrim').addEventListener('click', closePanel);

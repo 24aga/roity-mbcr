@@ -57,7 +57,7 @@ function defaultState() {
 function load() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (raw) { const s = JSON.parse(raw); return Object.assign(defaultState(), s, { settings: Object.assign(defaultState().settings, s.settings) }); }
+    if (raw) { const s = migrateTerms(JSON.parse(raw)); return Object.assign(defaultState(), s, { settings: Object.assign(defaultState().settings, s.settings) }); }
   } catch (e) { console.error(e); }
   return null;
 }
@@ -76,7 +76,7 @@ function saveNow() { touch(); clearTimeout(saveTimer); localStorage.setItem(STOR
 // recebe os dados vindos de outro aparelho (não marca como alteração local)
 function applyRemote(data) {
   clearTimeout(saveTimer);
-  S = Object.assign(defaultState(), data, { settings: Object.assign(defaultState().settings, data.settings) });
+  S = Object.assign(defaultState(), migrateTerms(data), { settings: Object.assign(defaultState().settings, data.settings) });
   try { const me = localStorage.getItem('roity-me'); if (me) S.me = me; } catch (e) {}
   try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {}
   if (typeof onRemoteApplied === 'function') onRemoteApplied();
@@ -98,13 +98,13 @@ function currentMonth(clinic, today = todayStr()) {
 }
 
 const AGENDAS = {
-  1: 'PAUTA\n1. Resultados do período (investimento, contatos, agendamentos, pacientes)\n2. O que foi feito desde a última reunião\n3. Campanhas e criativos: o que manter e o que mudar\n4. Novidade do mês no método\n5. Pendências da clínica\n\nATA\nPresentes:\nDecisões:\nPróximos passos (quem / até quando):',
-  2: 'PAUTA\n1. Atendimento: tempo de resposta, confirmações e faltas\n2. Revisão de conversas reais\n3. Treinamento do dia (objeções e fechamento)\n4. Registro de contatos e fechamentos\n5. Combinados para as próximas 2 semanas\n\nATA\nPresentes:\nDecisões:\nPróximos passos (quem / até quando):',
+  1: 'PAUTA\n1. Resultados do período (investimento, contatos, oportunidades, vendas)\n2. O que foi feito desde a última reunião\n3. Campanhas e criativos: o que manter e o que mudar\n4. Novidade do mês no método\n5. Pendências da empresa\n\nATA\nPresentes:\nDecisões:\nPróximos passos (quem / até quando):',
+  2: 'PAUTA\n1. Atendimento: tempo de resposta, confirmações e desistências\n2. Revisão de conversas reais\n3. Treinamento do dia (objeções e fechamento)\n4. Registro de contatos e fechamentos\n5. Combinados para as próximas 2 semanas\n\nATA\nPresentes:\nDecisões:\nPróximos passos (quem / até quando):',
 };
 function agendaFor(title) { return /^Reunião 2/.test(title) ? AGENDAS[2] : AGENDAS[1]; }
 function fillAgendas() { let n = 0; S.tasks.forEach((t) => { if (t.meeting && !(t.notes || '').trim()) { t.notes = agendaFor(t.title); n++; } }); return n; }
 
-// fins de semana: se a clínica não trabalha (padrão), a data vai para sexta antes ou segunda depois, sem sair do mês
+// fins de semana: se a empresa não trabalha (padrão), a data vai para sexta antes ou segunda depois, sem sair do mês
 function workday(clinic, n, due) {
   if (clinic.weekends) return due;
   const w = parseD(due).getDay(); if (w !== 0 && w !== 6) return due;
@@ -135,7 +135,7 @@ function genRoutines(clinic, n, fromDate, withMeetings = true) {
   return out;
 }
 function startJourney(clinic) {
-  // copia o modelo atual para a clínica (snapshot)
+  // copia o modelo atual para a empresa (snapshot)
   clinic.journey = { startedAt: new Date().toISOString(), routinesV: 3, template: MONTHS.map((m) => ({ n: m.n, title: m.title, short: m.short, pillars: m.pillars, desc: m.desc, outputs: m.outputs })) };
   for (const m of MONTHS) {
     const base = monthStart(clinic, m.n);
@@ -158,7 +158,7 @@ function realignWeekends(clinic) {
   });
   return n;
 }
-// atualiza sozinho as jornadas criadas antes do ciclo de campanha (roda uma vez por clínica)
+// atualiza sozinho as jornadas criadas antes do ciclo de campanha (roda uma vez por empresa)
 function migrateRoutines() {
   const old = S.clinics.filter((c) => c.journey && c.journey.routinesV !== 3);
   if (!old.length) return 0;
@@ -228,8 +228,8 @@ function calcMetrics(m) {
 function seedDemo() {
   const start = addMonths(todayStr().slice(0, 8) + '01', -2);
   const c = {
-    id: uid(), demo: true, name: 'Clínica Exemplo (DEMO)', legalName: '', segment: 'estetica', city: 'Curitiba', uf: 'PR',
-    territory: 'Curitiba — bairros Batel e Água Verde', contact: 'Responsável fictício', phone: '', humanResp: 'Recepcionista (fictícia)',
+    id: uid(), demo: true, name: 'Empresa Exemplo (DEMO)', legalName: '', segment: 'Serviços', city: 'Curitiba', uf: 'PR',
+    territory: 'Curitiba — bairros Batel e Água Verde', contact: 'Responsável fictício', phone: '', humanResp: 'Atendente (fictício)',
     baseRevenue: 32000, mediaBudget: 3000, price: 2500, setupFee: 1500, setupWaived: false, setupReason: '',
     startDate: start, stage: 'ativo', payment: 'em_dia', exclusivity: 'em_analise', goal: 'Meta individual a definir no diagnóstico',
     guarantee: 'em_definicao', notes: 'Dados fictícios só para demonstrar o app. Pode excluir em Configurações.', createdAt: new Date().toISOString(),
@@ -246,7 +246,7 @@ function seedDemo() {
   });
   S.creatives.filter((x) => x.clinicId === c.id && x.month === 1).forEach((x, i) => (x.status = i < 5 ? 'em_uso' : 'nao_necessario'));
   S.clinics.push({
-    id: uid(), demo: true, name: 'Odonto Exemplo (DEMO)', segment: 'odontologia', city: 'Londrina', uf: 'PR', territory: 'Londrina — região central',
+    id: uid(), demo: true, name: 'Loja Exemplo (DEMO)', segment: 'Comércio / varejo', city: 'Londrina', uf: 'PR', territory: 'Londrina — região central',
     contact: '', phone: '', humanResp: '', baseRevenue: 28000, mediaBudget: 2500, price: 2500, setupFee: 1500, setupWaived: true,
     setupReason: 'Campanha comercial (exemplo)', startDate: addMonths(start, 3), stage: 'proposta', payment: 'na', exclusivity: 'nao_solicitada',
     goal: '', guarantee: 'em_definicao', notes: 'Lead fictício no pipeline.', createdAt: new Date().toISOString(),

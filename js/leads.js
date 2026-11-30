@@ -2,24 +2,24 @@
 'use strict';
 
 const SCRIPT_DEFAULT = `ABERTURA
-"Oi, tudo bem? Aqui é o Tiago, da Roity. Falo com o responsável pela clínica? É rapidinho."
+"Oi, tudo bem? Aqui é o Tiago, da Roity. Falo com o responsável pela empresa? É rapidinho."
 
 POR QUE ESTOU LIGANDO
-"A gente ajuda clínicas de estética a ter mais pacientes todo mês: anúncios, conteúdo, atendimento 24 horas no WhatsApp e treinamento da recepção, tudo num método só."
+"A gente ajuda empresas a ter mais clientes todo mês: anúncios, conteúdo, atendimento 24 horas no WhatsApp e treinamento da equipe, tudo num método só."
 
 PERGUNTAS (QUALIFICAR)
 1. Hoje vocês fazem anúncios? Quem cuida disso?
 2. Quantos contatos novos chegam por mês, mais ou menos?
 3. Quem responde o WhatsApp? Dá conta de responder rápido?
-4. Qual procedimento você mais quer vender?
+4. Qual produto ou serviço você mais quer vender?
 
 CONVITE
-"Faz sentido eu te mostrar em 30 minutos como funcionaria na sua clínica? Tenho horário [dia] às [hora] ou [dia] às [hora]."
+"Faz sentido eu te mostrar em 30 minutos como funcionaria na sua empresa? Tenho horário [dia] às [hora] ou [dia] às [hora]."
 
 OBJEÇÕES
-• "Já tenho agência" → "Ótimo! Ela cuida também do atendimento e treina sua recepção? A gente olha o processo inteiro, do anúncio até o paciente pagar."
+• "Já tenho agência" → "Ótimo! Ela cuida também do atendimento e treina sua equipe? A gente olha o processo inteiro, do anúncio até o cliente pagar."
 • "Está caro / sem verba" → "Entendo. Por isso a conversa é rápida: a gente vê se o retorno faz sentido antes de qualquer investimento."
-• "Me manda no WhatsApp" → "Mando sim. Pra te mandar o que faz sentido, qual procedimento é prioridade hoje?"
+• "Me manda no WhatsApp" → "Mando sim. Pra te mandar o que faz sentido, qual produto ou serviço é prioridade hoje?"
 • "Não tenho tempo" → "É justamente para tirar isso das suas costas. 30 minutos e você decide."
 • "Já tentei anúncio e não deu certo" → "Normalmente o problema não é só o anúncio, é o que acontece depois: resposta, follow-up e fechamento. É isso que a gente organiza."`;
 
@@ -142,7 +142,7 @@ function impRender() {
       ${im.cnaes.length > 1 ? `<label><span>Atividade (CNAE)</span><select data-imp="cnae"><option value="">Todas</option>${im.cnaes.map(([c, n]) => `<option value="${esc(c)}"${c === f.cnae ? ' selected' : ''}>${esc(c.length > 48 ? c.slice(0, 47) + '…' : c)} (${n})</option>`).join('')}</select></label>` : ''}
       <label><span>Cidade</span><select data-imp="city"><option value="">Todas</option>${im.cities.slice(0, 60).map(([c, n]) => `<option value="${esc(c)}"${c === f.city ? ' selected' : ''}>${esc(c)} (${n})</option>`).join('')}</select></label>
     </div>
-    <div class="imp-res"><b>${list.length.toLocaleString('pt-BR')}</b> clínicas no perfil <small>(as mais estruturadas primeiro)</small></div>
+    <div class="imp-res"><b>${list.length.toLocaleString('pt-BR')}</b> empresas no perfil <small>(as mais estruturadas primeiro)</small></div>
     ${list.length ? `<ul class="imp-prev">${list.slice(0, 5).map((l) => `<li><b>${esc(l.name)}</b><small>${esc(l.city)}${l.openedYear ? ' · desde ' + l.openedYear : ''}${l.capital ? ' · capital ' + money(l.capital) : ''} · ${fmtPhone(l.phone)}</small></li>`).join('')}</ul>` : ''}
     <h4>Montar a fila de ligações</h4>
     <div class="imp-f">
@@ -159,7 +159,7 @@ function impGo() {
   list.slice(0, qty).forEach((l) => {
     if (inDay >= im.perDay) { day = addWeekdays(day, 1); inDay = 0; }
     S.clinics.push({ id: uid(), createdAt: new Date().toISOString(), name: l.name, phone: fmtPhone(l.phone), phone2: l.phone2 ? fmtPhone(l.phone2) : '', email: l.email, city: l.city, uf: l.uf, bairro: l.bairro,
-      cnpj: l.cnpj, capital: l.capital || null, openedYear: l.openedYear, nature: l.nature, segment: 'estetica', stage: 'lead', price: 2500, setupFee: 1500, setupWaived: false, mediaBudget: null,
+      cnpj: l.cnpj, capital: l.capital || null, openedYear: l.openedYear, nature: l.nature, segment: '', stage: 'lead', price: 2500, setupFee: 1500, setupWaived: false, mediaBudget: null,
       startDate: todayStr(), payment: 'na', exclusivity: 'nao_solicitada', guarantee: 'em_definicao', nextAction: 'Primeira ligação', nextDate: day, leadLog: [], source: 'Importação', batch });
     inDay++;
   });
@@ -171,7 +171,7 @@ function impRenderBase() {
   const im = ui.imp; const ufs = {}; im.all.forEach((l) => (ufs[l.uf || '??'] = (ufs[l.uf || '??'] || 0) + 1));
   const indiv = im.all.filter((l) => l.indiv).length;
   $('#impBody').innerHTML = `
-    <div class="imp-sum"><b>${im.all.length.toLocaleString('pt-BR')}</b> clínicas com nome e telefone · ${indiv.toLocaleString('pt-BR')} MEI/individual</div>
+    <div class="imp-sum"><b>${im.all.length.toLocaleString('pt-BR')}</b> empresas com nome e telefone · ${indiv.toLocaleString('pt-BR')} MEI/individual</div>
     <p>${Object.entries(ufs).map(([u, n]) => `<b>${esc(u)}</b>: ${n.toLocaleString('pt-BR')}`).join(' · ')}</p>
     <p class="hint">Todas vão para a <b>base de leads</b> (separada por estado, sem repetir quem já está lá). Depois você monta a fila por cidade e por pessoa.</p>
     <div class="btns end"><button class="btn primary" data-act="impBase">Enviar ${im.all.length.toLocaleString('pt-BR')} para a base</button></div>`;
@@ -295,7 +295,7 @@ VIEWS.leads = () => {
 // =====================================================================
 const CNAE_LABEL = { '9602502': 'Estética', '8630501': 'Clínica médica (procedimentos)', '8630502': 'Clínica médica (exames)', '8630503': 'Clínica médica (consultas)', '8630504': 'Odontologia',
   '8650099': 'Profissionais de saúde', '8640202': 'Laboratório', '8650004': 'Fisioterapia', '8650003': 'Psicologia', '8690901': 'Práticas integrativas', '9602501': 'Cabeleireiro / manicure', '8650001': 'Enfermagem', '8650002': 'Nutrição' };
-const cnaeLabel = (c) => CNAE_LABEL[c] || (c ? 'CNAE ' + c : 'Sem CNAE');
+const cnaeLabel = (c) => CNAE_LABEL[c] || CNAE_NAMES[c] || (c ? 'CNAE ' + c : 'Sem CNAE');
 const Pool = {
   idx: null, idxAt: 0, data: {},
   url(path) { return `https://api.github.com/repos/${Sync.cfg().repo}/contents/${path}`; },
@@ -354,7 +354,7 @@ async function poolPanel() {
     if (!ufs.length) { box.innerHTML = empty('A base está vazia. Importe uma lista (Kenai, Excel ou CSV).', 'leads'); return; }
     const w = {}; S.clinics.forEach((c) => { if (c.poolKey) w[c.uf] = (w[c.uf] || 0) + 1; });
     box.innerHTML = `<div class="pool">${ufs.map(([uf, st]) => { const done = w[uf] || 0; const pct = st.count ? done / st.count : 0;
-      return `<div class="pool-uf"><div class="pool-h"><b>${uf}</b><span>${st.count.toLocaleString('pt-BR')} clínicas · ${Object.keys(st.cities).length} cidades</span></div>
+      return `<div class="pool-uf"><div class="pool-h"><b>${uf}</b><span>${st.count.toLocaleString('pt-BR')} empresas · ${Object.keys(st.cities).length} cidades</span></div>
         <div class="bar"><i style="width:${Math.max(1, pct * 100)}%"></i></div>
         <small>${done.toLocaleString('pt-BR')} já na fila ou trabalhadas · <b>${(st.count - done).toLocaleString('pt-BR')} disponíveis</b></small>
         <div class="pool-top">${Object.entries(st.cities).slice(0, 4).map(([c, n]) => `<span>${esc(c)} ${n}</span>`).join('')}</div>
@@ -370,8 +370,8 @@ async function queueForm(uf) {
     const avail = st.obj.rows.filter((r) => !worked.has(r[0]));
     const cities = {}; avail.forEach((r) => (cities[r[5]] = (cities[r[5]] || 0) + 1));
     const cnaes = {}; avail.forEach((r) => (cnaes[r[10]] = (cnaes[r[10]] || 0) + 1));
-    ui.q = { uf, avail, cities: Object.entries(cities).sort((a, b) => b[1] - a[1]), cnaes: Object.entries(cnaes).sort((a, b) => b[1] - a[1]).slice(0, 10),
-      f: { who: S.me, sel: [], cs: '', noIndiv: true, minAge: 2, cnae: cnaes['9602502'] ? '9602502' : '' }, perDay: S.settings.goals.calls || 30, qty: null, start: nextWeekday(todayStr()) };
+    ui.q = { uf, avail, cities: Object.entries(cities).sort((a, b) => b[1] - a[1]), cnaes: Object.entries(cnaes).sort((a, b) => b[1] - a[1]).slice(0, 80),
+      f: { who: S.me, sel: [], cs: '', noIndiv: true, minAge: 2, cnae: '' }, perDay: S.settings.goals.calls || 30, qty: null, start: nextWeekday(todayStr()) };
     qRender();
   } catch (e) { $('#qBody').innerHTML = `<div class="notice warn">${esc(e.message)}</div>`; }
 }
@@ -393,14 +393,14 @@ function qRender() {
     <h4>Cidades <small>${f.sel.length ? `${f.sel.length} escolhida(s) · <button class="lnk" data-act="qClear">limpar</button>` : 'todas do estado'}</small></h4>
     <input type="search" data-q="cs" placeholder="Buscar cidade" value="${esc(f.cs)}" class="q-cs">
     <div class="q-cities">${shown.map(([c, n]) => `<label class="chip ${f.sel.includes(c) ? 'on' : ''}"><input type="checkbox" data-q="city" value="${esc(c)}" ${f.sel.includes(c) ? 'checked' : ''} hidden>${esc(c)} <small>${n}</small></label>`).join('')}</div>
-    <div class="imp-res"><b>${list.length.toLocaleString('pt-BR')}</b> clínicas disponíveis no filtro <small>(as mais estruturadas primeiro)</small></div>
+    <div class="imp-res"><b>${list.length.toLocaleString('pt-BR')}</b> empresas disponíveis no filtro <small>(as mais estruturadas primeiro)</small></div>
     ${list.length ? `<ul class="imp-prev">${list.slice(0, 4).map((r) => `<li><b>${esc(r[1])}</b><small>📍 ${esc(r[5])}${r[8] ? ' · desde ' + r[8] : ''}${r[7] ? ' · capital ' + money(r[7]) : ''} · ${esc(cnaeLabel(r[10]))}</small></li>`).join('')}</ul>` : ''}
     <div class="imp-f">
       <label><span>Quantas colocar na fila</span><input type="number" min="1" data-q="qty" value="${qty}"></label>
       <label><span>Por dia</span><input type="number" min="1" max="200" data-q="perDay" value="${q.perDay}"></label>
       <label><span>Começar em</span><input type="date" data-q="start" value="${q.start}"></label>
     </div>
-    <p class="hint">${qty ? `Fila de <b>${f.who}</b>: ${qty.toLocaleString('pt-BR')} clínicas em ${days} dias úteis, de ${fmtDate(nextWeekday(q.start))} até ${fmtDate(end)}.` : 'Nenhuma clínica no filtro.'} As demais continuam na base para as próximas filas.</p>
+    <p class="hint">${qty ? `Fila de <b>${f.who}</b>: ${qty.toLocaleString('pt-BR')} empresas em ${days} dias úteis, de ${fmtDate(nextWeekday(q.start))} até ${fmtDate(end)}.` : 'Nenhuma empresa no filtro.'} As demais continuam na base para as próximas filas.</p>
     <div class="btns end"><button type="button" class="btn" data-act="closeModal">Cancelar</button><button class="btn primary" data-act="qGo" ${qty ? '' : 'disabled'}>Criar fila (${qty.toLocaleString('pt-BR')})</button></div>`;
 }
 function qGo() {
@@ -409,20 +409,21 @@ function qGo() {
   list.slice(0, qty).forEach((r) => {
     if (inDay >= q.perDay) { day = addWeekdays(day, 1); inDay = 0; }
     S.clinics.push({ id: uid(), createdAt: new Date().toISOString(), poolKey: r[0], name: r[1], phone: fmtPhone(r[2]), phone2: r[3] ? fmtPhone(r[3]) : '', email: r[4], city: r[5], bairro: r[6], uf: q.uf,
-      cnpj: /^p/.test(r[0]) ? '' : r[0], capital: r[7] || null, openedYear: r[8] || null, indiv: !!r[9], cnae: r[10], segment: r[10] === '8630504' ? 'odontologia' : 'estetica', stage: 'lead', owner: who,
+      cnpj: /^p/.test(r[0]) ? '' : r[0], capital: r[7] || null, openedYear: r[8] || null, indiv: !!r[9], cnae: r[10], segment: segFromCnae(r[10]), stage: 'lead', owner: who,
       price: 2500, setupFee: 1500, setupWaived: false, mediaBudget: null, startDate: todayStr(), payment: 'na', exclusivity: 'nao_solicitada', guarantee: 'em_definicao', nextAction: 'Primeira ligação', nextDate: day, leadLog: [], source: 'Base ' + q.uf });
     inDay++;
   });
-  log(`Fila de ${who}: ${qty} clínicas de ${q.uf}${q.f.sel.length ? ' (' + q.f.sel.join(', ') + ')' : ''}, ${q.perDay} por dia`); closeModal(); saveNow(); ui.q = null;
-  toast(`Fila criada: ${qty} clínicas para ${who}`); if (route.name === 'leads') render(); else go('#/leads');
+  log(`Fila de ${who}: ${qty} empresas de ${q.uf}${q.f.sel.length ? ' (' + q.f.sel.join(', ') + ')' : ''}, ${q.perDay} por dia`); closeModal(); saveNow(); ui.q = null;
+  toast(`Fila criada: ${qty} empresas para ${who}`); if (route.name === 'leads') render(); else go('#/leads');
 }
 
 // =====================================================================
 // PROSPECÇÃO POR CIDADE (estado → cidade → ligar). Substitui "montar fila".
 // =====================================================================
 const PF_KEY = 'roity-pf';
-function pf() { try { return Object.assign({ cnae: '9602502', noIndiv: true, minAge: 2 }, JSON.parse(localStorage.getItem(PF_KEY) || '{}')); } catch (e) { return { cnae: '9602502', noIndiv: true, minAge: 2 }; } }
-function pfSet(v) { try { localStorage.setItem(PF_KEY, JSON.stringify(v)); } catch (e) {} }
+// v2: padrão passa a ser todas as atividades (antes era só estética)
+function pf() { const d = { cnae: '', noIndiv: true, minAge: 2 }; try { const s = JSON.parse(localStorage.getItem(PF_KEY) || '{}'); if (s.v !== 2) delete s.cnae; return Object.assign(d, s); } catch (e) { return d; } }
+function pfSet(v) { try { localStorage.setItem(PF_KEY, JSON.stringify({ ...v, v: 2 })); } catch (e) {} }
 const inProfile = (r, f) => { const y = new Date().getFullYear(); return (!f.noIndiv || !r[9]) && (!f.minAge || (r[8] && y - r[8] >= f.minAge)) && (!f.cnae || r[10] === f.cnae); };
 const cityKey = (uf, city) => uf + '|' + city;
 function cityOwner(uf, city) { return (S.cityOwner || {})[cityKey(uf, city)] || ''; }
@@ -431,7 +432,7 @@ function workedMap() { const m = new Map(); S.clinics.forEach((c) => { if (c.poo
 const touched = (c) => c && ((c.leadLog || []).length || c.stage !== 'lead');
 function leadFromRow(uf, r) {
   return { id: uid(), createdAt: new Date().toISOString(), poolKey: r[0], name: r[1], phone: fmtPhone(r[2]), phone2: r[3] ? fmtPhone(r[3]) : '', email: r[4], city: r[5], bairro: r[6], uf,
-    cnpj: /^p/.test(r[0]) ? '' : r[0], capital: r[7] || null, openedYear: r[8] || null, indiv: !!r[9], cnae: r[10], segment: r[10] === '8630504' ? 'odontologia' : 'estetica', stage: 'lead', owner: S.me,
+    cnpj: /^p/.test(r[0]) ? '' : r[0], capital: r[7] || null, openedYear: r[8] || null, indiv: !!r[9], cnae: r[10], segment: segFromCnae(r[10]), stage: 'lead', owner: S.me,
     price: 2500, setupFee: 1500, setupWaived: false, mediaBudget: null, startDate: todayStr(), payment: 'na', exclusivity: 'nao_solicitada', guarantee: 'em_definicao', nextAction: 'Primeira ligação', nextDate: todayStr(), leadLog: [], source: 'Base ' + uf };
 }
 function ensureLead(uf, key) {
@@ -481,7 +482,7 @@ function renderCities(uf, st) {
         <span class="cname"><b>${esc(c.city)}</b><small>${left.toLocaleString('pt-BR')} a ligar${c.done ? ` · ${c.done} ligadas` : ''}</small></span>
         ${ow ? `<span class="owner ${ow === S.me ? 'me' : ''}">${esc(ow)}</span>` : '<span class="owner free">livre</span>'}
         <span class="cbar"><i style="width:${c.prof ? Math.max(2, (c.done / c.prof) * 100) : 0}%"></i></span>${icon('chev', 'chev')}</a></li>`; }).join('')}</ul>${list.length > 120 ? `<p class="hint">Mostrando 120 de ${list.length}. Use a busca.</p>` : ''}`
-      : empty(q ? 'Nenhuma cidade com esse nome no perfil.' : 'Nenhuma clínica no perfil. Ajuste os filtros.', 'search')}`;
+      : empty(q ? 'Nenhuma cidade com esse nome no perfil.' : 'Nenhuma empresa no perfil. Ajuste os filtros.', 'search')}`;
 }
 
 // ---------- tela da cidade ----------
@@ -501,7 +502,7 @@ function renderCity(uf, city, st) {
   const pres = done.filter((c) => (c.leadLog || []).some((l) => l.result === 'apresentacao' || l.result === 'proposta')).length;
   const ow = cityOwner(uf, city); const show = ui.cityShow || 30;
   const rowHTML = (r) => { const c = wm.get(r[0]); const p = fmtPhone(r[2]);
-    return `<li class="lead"><div class="ld"><b>${esc(r[1])}</b><small>${esc([r[6], r[8] ? 'desde ' + r[8] : '', r[7] ? 'capital ' + money(r[7]) : ''].filter(Boolean).join(' · '))}</small>
+    return `<li class="lead"><div class="ld"><b>${esc(r[1])}</b><small>${esc([r[10] ? cnaeLabel(r[10]) : '', r[6], r[8] ? 'desde ' + r[8] : '', r[7] ? 'capital ' + money(r[7]) : ''].filter(Boolean).join(' · '))}</small>
       ${c && c.nextDate ? `<small class="ld-next">Retorno ${fmtShort(c.nextDate)}${c.nextAction ? ' · ' + esc(c.nextAction) : ''}</small>` : ''}</div>
       <div class="ld-b">${p ? `<a class="btn sm primary" href="tel:+55${digits(r[2])}" data-act="dialed" data-uf="${uf}" data-k="${esc(r[0])}">${icon('leads')}<span>Ligar</span></a>` : ''}
         ${isMobile(r[2]) ? `<a class="btn sm" href="${waLink(r[2])}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
@@ -513,7 +514,7 @@ function renderCity(uf, city, st) {
     <div class="cm3"><div class="kpi"><span>A ligar</span><b>${todo.length.toLocaleString('pt-BR')}</b></div><div class="kpi"><span>Ligadas</span><b>${done.length}</b></div><div class="kpi"><span>Conversas</span><b>${conv}</b></div><div class="kpi"><span>Apresentações</span><b>${pres}</b></div></div>
     <button class="btn primary block-call" data-act="cityCall" data-uf="${uf}" data-c="${esc(city)}" ${todo.length || done.some((c) => c.nextDate && c.nextDate <= t) ? '' : 'disabled'}>▶ Ligar em sequência</button>
     <section class="card"><header><h3>A ligar <small class="muted">mais estruturadas primeiro</small></h3></header>
-      ${todo.length ? `<ul class="leads-l">${todo.slice(0, show).map(rowHTML).join('')}</ul>${todo.length > show ? `<button class="btn block" data-act="cityMore">Mostrar mais (${todo.length - show})</button>` : ''}` : empty('Todas as clínicas do perfil nesta cidade já foram ligadas ✓', 'tarefas')}</section>
+      ${todo.length ? `<ul class="leads-l">${todo.slice(0, show).map(rowHTML).join('')}</ul>${todo.length > show ? `<button class="btn block" data-act="cityMore">Mostrar mais (${todo.length - show})</button>` : ''}` : empty('Todas as empresas do perfil nesta cidade já foram ligadas ✓', 'tarefas')}</section>
     ${done.length ? `<details class="card"><summary><b>Já ligadas (${done.length})</b></summary><ul class="leads-l">${done.map((c) => { const l = (c.leadLog || [])[0];
       return `<li class="lead"><div class="ld"><b>${esc(c.name)}</b><small>${l ? esc(RESULTS.find((x) => x[0] === l.result)?.[1] || '') + ' · ' + fmtShort(l.at.slice(0, 10)) : stageLabel(c.stage)}${c.nextDate ? ' · retorno ' + fmtShort(c.nextDate) : ''}</small></div>
         <div class="ld-b">${c.phone ? `<a class="btn sm" href="tel:+55${digits(c.phone)}">Ligar</a>` : ''}<button class="btn sm" data-act="leadContact" data-id="${c.id}">Resultado</button></div></li>`; }).join('')}</ul></details>` : ''}`;
@@ -526,7 +527,7 @@ function poolResultForm(uf, key) {
 }
 function pfForm() {
   const f = pf(); const st = Pool.data[ui.puf]; const cn = {}; if (st) st.obj.rows.forEach((r) => (cn[r[10]] = (cn[r[10]] || 0) + 1));
-  const opts = Object.entries(cn).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const opts = Object.entries(cn).sort((a, b) => b[1] - a[1]).slice(0, 80);
   modal(`<form data-form="pf" class="mform"><h2>Filtros do perfil</h2><p class="full muted">Valem para estados, cidades e o Modo ligação.</p>
     <label class="full"><span>Atividade</span><select name="cnae"><option value="">Todas</option>${opts.map(([c, n]) => `<option value="${c}"${c === f.cnae ? ' selected' : ''}>${esc(cnaeLabel(c))} (${n})</option>`).join('')}</select></label>
     <label class="chkl full"><input type="checkbox" name="noIndiv" ${f.noIndiv ? 'checked' : ''}> Tirar MEI / empresário individual</label>

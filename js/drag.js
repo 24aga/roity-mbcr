@@ -1,10 +1,10 @@
-// Arrastar clínicas entre as etapas do pipeline (mouse no PC, segurar e arrastar no celular).
+// Arrastar empresas entre as etapas do pipeline (mouse no PC, segurar e arrastar no celular).
 'use strict';
 
 function moveClinicStage(c, to) {
   if (!c || !to || c.stage === to) return false;
   const from = c.stage;
-  if (to === 'encerrado' && !confirm(`Encerrar ${c.name}? As cobranças param e a clínica sai das listas ativas. Dá para voltar depois.`)) return false;
+  if (to === 'encerrado' && !confirm(`Encerrar ${c.name}? As cobranças param e a empresa sai das listas ativas. Dá para voltar depois.`)) return false;
   c.stage = to; log(`Etapa de ${c.name}: ${stageLabel(from)} → ${stageLabel(to)}`, c.id);
   if (['onboarding', 'ativo'].includes(to) && !c.journey) {
     if (confirm(`Começar a jornada MBCR de ${c.name}?\n\nOK = começa hoje (${fmtDate(todayStr())}) e cria as tarefas dos 12 meses\nCancelar = só muda a etapa`)) {

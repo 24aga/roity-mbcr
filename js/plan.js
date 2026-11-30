@@ -31,7 +31,7 @@ const CITY_ALIAS = { 'santo antonio do leverger': 'santo antonio de leverger', '
 const naC = (s) => { const k = noAcc(s).replace(/'/g, '').replace(/-/g, ' '); return CITY_ALIAS[k] || k; };
 const UF_NAME = { MT: 'Mato Grosso', GO: 'Goiás', MS: 'Mato Grosso do Sul', MG: 'Minas Gerais', PR: 'Paraná', SC: 'Santa Catarina' };
 const AD_MIN_REGION = 25, AD_MIN_CITY = 40, AD_MAX = 8;
-// locais do anúncio: cidades-polo das regiões imediatas (IBGE) com 20+ clínicas na onda; cidades grandes fora do polo entram também
+// locais do anúncio: cidades-polo das regiões imediatas (IBGE) com 20+ empresas na onda; cidades grandes fora do polo entram também
 function adPlacesFor(w, rm) {
   const tot = (c) => c[2] + c[3] + c[4] + c[5]; const im = {}; const regOf = (city) => (rm[naC(city)] || [null, null])[1];
   w.cities.forEach((c) => { const r = regOf(c[1]) || '?'; im[r] = (im[r] || 0) + tot(c); });
@@ -93,7 +93,7 @@ async function genPlan(reason) {
   if (old) { S.planHist = [{ v: old.v, at: old.createdAt, by: old.by, waves: old.waves.length, end: (old.waves[old.waves.length - 1] || {}).last, note: old.reason || '' }, ...(S.planHist || [])].slice(0, 12);
     old.waves.forEach((w) => { const nw = waves.find((x) => x.uf === w.uf && Object.keys(x.regions).join() === Object.keys(w.regions).join()); if (nw && w.spent) nw.spent = w.spent; }); }
   S.plan = { v, createdAt: new Date().toISOString(), by: S.me, reason: reason || 'Plano gerado', cfg, total: waves.reduce((a, w) => a + w.n, 0), done0: done.size, waves };
-  syncPlanTasks(); log(`Plano de campanhas v${v}: ${waves.length} ondas, ${S.plan.total} clínicas (${reason || 'gerado'})`); saveNow();
+  syncPlanTasks(); log(`Plano de campanhas v${v}: ${waves.length} ondas, ${S.plan.total} empresas (${reason || 'gerado'})`); saveNow();
   return S.plan;
 }
 
@@ -177,14 +177,14 @@ function syncPlanTasks() {
     if (due < t) due = nextWork(t, p.cfg);
     const regs = adNames(w).join(', ');
     S.tasks.push({ id, clinicId: ROITY_ID, month: 0, kind: 'onda', pillar: pil, title: `Onda ${w.i} · ${w.uf}: ${txt}${k === 'k4' ? ' — ' + regs : ''}`, owner: who, due, priority: 'alta', status: 'a_fazer',
-      checklist: k === 'k3' ? [{ t: 'Criativo A — dor (atendimento lento, perda de agendamentos)', done: false }, { t: 'Criativo B — solução (MBCR + 24AGÁ, diagnóstico gratuito)', done: false }] : k === 'k4' ? [{ t: `Verba: até ${money(p.cfg.budgetDay)}/dia no total`, done: false }, { t: 'Locais (copie no Plano de campanhas): ' + regs, done: false }, { t: 'Raio de 30–40 km em cada local', done: false }] : [],
+      checklist: k === 'k3' ? [{ t: 'Criativo A — dor (atendimento lento, perda de vendas)', done: false }, { t: 'Criativo B — solução (MBCR + 24AGÁ, diagnóstico gratuito)', done: false }] : k === 'k4' ? [{ t: `Verba: até ${money(p.cfg.budgetDay)}/dia no total`, done: false }, { t: 'Locais (copie no Plano de campanhas): ' + regs, done: false }, { t: 'Raio de 30–40 km em cada local', done: false }] : [],
       meeting: false, hours: k === 'k3' ? 1.5 : 0.5, evidence: '', notes: '', doneAt: null, planTask: true, planV: p.v, wave: w.i, history: [{ at: new Date().toISOString(), who: S.me, what: 'Criada pelo plano de campanhas' }] });
   }));
 }
 Object.assign(HOWTO, {
-  'conferir leads e cidades da onda': 'Ver na tela Plano de campanhas as cidades e quantas clínicas entram nesta onda. Conferir se a base está boa (telefones, cidades) e se alguma cidade precisa sair.',
-  'briefing da região (oferta, público e raio)': 'Definir a oferta (diagnóstico estratégico gratuito de 30 min), o público (donos e gestores de clínicas de estética) e o raio dos anúncios em cada região da onda.',
-  'criativos A (dor) e B (solução)': 'A: clínica recebe mensagens mas perde agendamentos por atendimento lento e falta de acompanhamento. B: método MBCR + 24AGÁ, com diagnóstico gratuito. Sem prometer resultado.',
+  'conferir leads e cidades da onda': 'Ver na tela Plano de campanhas as cidades e quantas empresas entram nesta onda. Conferir se a base está boa (telefones, cidades) e se alguma cidade precisa sair.',
+  'briefing da região (oferta, público e raio)': 'Definir a oferta (diagnóstico estratégico gratuito de 30 min), o público (donos e gestores de empresas) e o raio dos anúncios em cada região da onda.',
+  'criativos A (dor) e B (solução)': 'A: empresa recebe mensagens mas perde vendas por atendimento lento e falta de acompanhamento. B: método MBCR + 24AGÁ, com diagnóstico gratuito. Sem prometer resultado.',
   'aprovar e ativar os anúncios': 'Aprovar os criativos e ativar a campanha no Meta Ads na região da onda, respeitando a verba total por dia. Registrar o gasto no Plano de campanhas.',
   'preparar contatos e mensagens': 'Conferir a cota de amanhã no Meu dia, revisar a mensagem de abordagem e o roteiro de ligação.',
   'começar ligações e mensagens': 'Abrir o Meu dia e tocar em “Começar minha cota”: 30 ligações e 70 mensagens por pessoa.',
@@ -192,7 +192,7 @@ Object.assign(HOWTO, {
 });
 
 // ---------- diagnóstico: SDR → agenda do Tiago ----------
-const DIAG_AGENDA = 'DIAGNÓSTICO (30 min)\n1. Situação atual: faturamento, procedimentos, equipe\n2. Como chegam os pacientes e quem responde\n3. Principal dificuldade e meta\n4. Apresentar o método MBCR + 24AGÁ\n5. Próximo passo: proposta\n\nANOTAÇÕES\n';
+const DIAG_AGENDA = 'DIAGNÓSTICO (30 min)\n1. Situação atual: faturamento, produtos e serviços, equipe\n2. Como chegam os clientes e quem responde\n3. Principal dificuldade e meta\n4. Apresentar o método MBCR + 24AGÁ\n5. Próximo passo: proposta\n\nANOTAÇÕES\n';
 function diagCount(date) { return S.tasks.filter((x) => x.kind === 'venda' && x.due === date && x.owner === 'Tiago').length; }
 function nextDiagSlot() { const cfg = planCfg(); let d = nextWork(addDays(todayStr(), 1), cfg); for (let i = 0; i < 30 && diagCount(d) >= cfg.diagSlots; i++) d = nextWork(addDays(d, 1), cfg); const n = diagCount(d); const [h, m] = (S.settings.schedule.pr[0] || '15:00').split(':').map(Number); const mins = h * 60 + m + n * cfg.diagMin; return [d, `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`]; }
 function createDiag(c, date, time) {
@@ -205,7 +205,7 @@ function createDiag(c, date, time) {
 // ---------- registrar resultado (cota, cidade, retornos) ----------
 const POSITIVE = ['conversa', 'apresentacao', 'proposta'];
 function leadFromTouch(key, t) {
-  return { id: uid(), createdAt: new Date().toISOString(), poolKey: key, name: t.nm || 'Clínica', phone: t.p || '', city: t.c || '', uf: t.uf || '', segment: 'estetica', stage: 'lead', owner: t.o || S.me,
+  return { id: uid(), createdAt: new Date().toISOString(), poolKey: key, name: t.nm || 'Empresa', phone: t.p || '', city: t.c || '', uf: t.uf || '', segment: '', stage: 'lead', owner: t.o || S.me,
     price: 2500, setupFee: 1500, setupWaived: false, mediaBudget: null, startDate: todayStr(), payment: 'na', exclusivity: 'nao_solicitada', guarantee: 'em_definicao', nextAction: '', nextDate: todayStr(), leadLog: [], source: 'Base ' + (t.uf || '') };
 }
 function registerResult(it, res, o = {}) {
@@ -323,9 +323,9 @@ VIEWS.plano = () => {
   const show = ui.waveShow || 8;
   view().innerHTML = `
     <div class="kpis k4">
-      <div class="kpi"><span>Ondas no plano</span><b>${W.length}</b><em>${pl(p.total, 'clínica', 'clínicas')} · classes ${cfg.tiers.join('+')}</em></div>
+      <div class="kpi"><span>Ondas no plano</span><b>${W.length}</b><em>${pl(p.total, 'empresa', 'empresas')} · classes ${cfg.tiers.join('+')}</em></div>
       <div class="kpi"><span>Período</span><b class="kpi-s">${fmtShort(W[0].first)} → ${fmtShort(W[W.length - 1].last)}</b><em>${W[W.length - 1].last.slice(0, 4)} · ${dailyCap(cfg)} contatos por dia útil</em></div>
-      <div class="kpi"><span>Executado</span><b>${Math.max(0, totDone).toLocaleString('pt-BR')}</b><em>${p.total ? Math.round((Math.max(0, totDone) / p.total) * 100) : 0}% das clínicas do plano</em></div>
+      <div class="kpi"><span>Executado</span><b>${Math.max(0, totDone).toLocaleString('pt-BR')}</b><em>${p.total ? Math.round((Math.max(0, totDone) / p.total) * 100) : 0}% das empresas do plano</em></div>
       <div class="kpi"><span>Verba de anúncios</span><b>${money(budSpent)}</b><em>gasto de ${money(budPlan)} previstos · ${money(cfg.budgetDay)}/dia</em></div>
     </div>
     ${planCtlHTML()}
@@ -334,14 +334,14 @@ VIEWS.plano = () => {
     ${cur ? `<section class="card wave-now"><header><h3>${waveStatus(cur)[0] === 'ativa' ? 'Agora' : 'Próxima'}: Onda ${cur.i} · ${cur.uf}</h3><span class="btns" style="margin:0"><button class="btn primary" data-act="quotaStart">▶ Minha cota de hoje</button><button class="btn" data-act="planRe">Replanejar</button></span></header>
       <p class="muted">Anúncios em ${esc(adNames(cur).join(', '))} · ligações ${fmtShort(cur.first)} a ${fmtShort(cur.last)}</p></section>` : ''}
     <div class="wv-head"><h3 class="sec-t">Ondas</h3><div class="seg">${[['cards', 'Cartões'], ['table', 'Tabela completa']].map(([k, l]) => `<button aria-selected="${(ui.waveView || 'cards') === k}" data-act="waveView" data-v="${k}">${l}</button>`).join('')}</div></div>
-    ${(ui.waveView || 'cards') === 'table' ? `<section class="card"><div class="tscroll"><table class="tbl wtbl"><thead><tr><th>Onda</th><th>UF</th><th>Anunciar em (raio 30–40 km)</th><th>Anúncio começa</th><th>Ligações</th><th>Clínicas</th><th>Verba</th><th>Status</th></tr></thead><tbody>
+    ${(ui.waveView || 'cards') === 'table' ? `<section class="card"><div class="tscroll"><table class="tbl wtbl"><thead><tr><th>Onda</th><th>UF</th><th>Anunciar em (raio 30–40 km)</th><th>Anúncio começa</th><th>Ligações</th><th>Empresas</th><th>Verba</th><th>Status</th></tr></thead><tbody>
       ${W.map((w) => `<tr class="st-${waveStatus(w)[0]}"><td><b>${w.i}</b></td><td>${w.uf}</td><td>${esc(adNames(w).join(', '))}<br><small>ligações: ${esc(w.cities.slice(0, 4).map((c) => c[1]).join(' → '))}${w.cities.length > 4 ? ` +${w.cities.length - 4}` : ''}</small></td><td><b>${dm(w.ads)}</b></td><td>${dm(w.first)} → ${dm(w.last)}</td><td>${w.n.toLocaleString('pt-BR')}</td><td>${money(w.budget)}</td><td>${waveStatus(w)[1]}</td></tr>`).join('')}
     </tbody></table></div></section>` : `<div class="waves">${W.slice(0, show).map((w) => { const [k, l] = waveStatus(w); const A = w.cities.reduce((a, c) => a + c[2], 0), B = w.cities.reduce((a, c) => a + c[3], 0), C = w.cities.reduce((a, c) => a + c[4] + c[5], 0);
       return `<article class="wave st-${k}"><header><b>Onda ${w.i}</b><span class="wv-uf">${w.uf}</span><span class="wv-st">${l}</span></header>
-        <div class="wv-dates"><div><small>ANÚNCIOS</small><b>${dm(w.ads)} → ${dm(w.last)}</b></div><div><small>LIGAÇÕES</small><b>${dm(w.first)} → ${dm(w.last)}</b></div><div><small>CLÍNICAS</small><b>${w.n.toLocaleString('pt-BR')}</b></div></div>
+        <div class="wv-dates"><div><small>ANÚNCIOS</small><b>${dm(w.ads)} → ${dm(w.last)}</b></div><div><small>LIGAÇÕES</small><b>${dm(w.first)} → ${dm(w.last)}</b></div><div><small>EMPRESAS</small><b>${w.n.toLocaleString('pt-BR')}</b></div></div>
         <div class="wv-ad"><div class="wv-lbl"><span>📣 Anunciar em <small>raio 30–40 km em cada</small></span><button class="btn sm" data-act="copyAd" data-w="${w.i}">Copiar locais</button></div>
           <p class="wv-places">${(w.adPlaces || adNames(w).map((n) => ({ n, c: 0 }))).map((x) => `<span class="pl${x.k === 'cidade' ? ' pc' : ''}">${esc(x.n)}${x.c ? ` <b>${x.c}</b>` : ''}</span>`).join('')}</p>
-          ${w.adOut ? `<small class="muted">${w.adOut.toLocaleString('pt-BR')} clínicas de cidades pequenas ficam fora do anúncio: só ligação e WhatsApp.</small>` : ''}</div>
+          ${w.adOut ? `<small class="muted">${w.adOut.toLocaleString('pt-BR')} empresas de cidades pequenas ficam fora do anúncio: só ligação e WhatsApp.</small>` : ''}</div>
         <p class="wv-cls">${A ? `<span class="tg tA">A ${A}</span>` : ''}${B ? `<span class="tg tB">B ${B}</span>` : ''}${C ? `<span class="tg tC">C/D ${C}</span>` : ''}</p>
         <div class="wv-lbl"><span>📞 Ordem das ligações <small>maior cidade primeiro</small></span></div>
         <p class="wv-cities">${w.cities.slice(0, 6).map((c, k) => `<span class="oc"><i>${k + 1}</i>${esc(c[1])} <b>${c[2] + c[3] + c[4] + c[5]}</b></span>`).join('')}${w.cities.length > 6 ? `<span class="oc oc-more">+${w.cities.length - 6} cidades</span>` : ''}</p>
@@ -355,7 +355,7 @@ function waveEvents() { const ev = {}; (S.plan ? S.plan.waves : []).forEach((w) 
 function campaignCard() {
   const p = S.plan; if (!p) return Sync.enabled() ? `<a class="camp-card empty-c" href="#/plano"><b>📣 Plano de campanhas</b><span>Toque para montar as ondas: cidades, datas dos anúncios, ligações e verba.</span></a>` : '';
   const w = currentWave(); if (!w) return ''; const nx = p.waves[p.waves.indexOf(w) + 1]; const t = todayStr();
-  const line = (x) => `<div class="cc-row"><b>Onda ${x.i} · ${x.uf}</b><span>📣 anúncios <b>${dm(x.ads)}</b> em ${esc(adNames(x).join(', '))}</span><span>📞 ligações <b>${dm(x.first)} → ${dm(x.last)}</b> · ${x.n.toLocaleString('pt-BR')} clínicas</span></div>`;
+  const line = (x) => `<div class="cc-row"><b>Onda ${x.i} · ${x.uf}</b><span>📣 anúncios <b>${dm(x.ads)}</b> em ${esc(adNames(x).join(', '))}</span><span>📞 ligações <b>${dm(x.first)} → ${dm(x.last)}</b> · ${x.n.toLocaleString('pt-BR')} empresas</span></div>`;
   return `<a class="camp-card" href="#/plano"><div class="cc-h"><small>CAMPANHAS · ${waveStatus(w)[1].toUpperCase()}</small><span class="link">Ver plano e metas →</span></div>${line(w)}${nx ? `<div class="cc-next">Depois:</div>${line(nx)}` : ''}${goalsHTML(true)}</a>`;
 }
 
